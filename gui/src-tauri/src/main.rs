@@ -86,6 +86,22 @@ struct Remark {
     body: String,
 }
 
+/// The wire protocol this app speaks. `why __review` says which one it speaks
+/// in its first line: `{"type":"hello","protocol":1,"version":"0.1.0"}`.
+const PROTOCOL: u64 = 1;
+
+/// The child's first line must be a hello in our protocol. No line, or a first
+/// line that is not a hello, is a core from before the handshake: protocol 0.
+fn check_hello(first: Option<&str>) -> Result<(), String> {
+    let v: serde_json::Value = first.and_then(|l| serde_json::from_str(l).ok()).unwrap_or_default();
+    let got = if v["type"] == "hello" { v["protocol"].as_u64().unwrap_or(0) } else { 0 };
+    if got == PROTOCOL {
+        Ok(())
+    } else {
+        Err(format!("WHY app expects protocol {PROTOCOL}, core speaks {got}: update both"))
+    }
+}
+
 /// The `why` that has `__review`: `why-core` beside this binary (installed
 /// under that name so it never shadows or is shadowed by another `why` on PATH),
 /// the repo's own build (development), then PATH.
@@ -597,7 +613,13 @@ fn open_review(app: AppHandle, shared: State<Shared>, cwd: String, key: String, 
     let stdout = child.stdout.take().ok_or("no stdout")?;
     let stdin = child.stdin.take().ok_or("no stdin")?;
     std::thread::spawn(move || {
-        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+        let mut lines = BufReader::new(stdout).lines().map_while(Result::ok);
+        // The hello is checked here and never reaches the page; a mismatch is the page's one error line.
+        if let Err(message) = check_hello(lines.next().as_deref()) {
+            let _ = app.emit("wire", Wire { key, line: json!({ "type": "error", "message": message }).to_string() });
+            return;
+        }
+        for line in lines {
             let _ = app.emit("wire", Wire { key: key.clone(), line });
         }
     });
@@ -673,6 +695,16 @@ mod tests {
         let body = review_payload("abc", "COMMENT", "sum", &rs, false);
         assert!(body.get("comments").is_none());
         assert_eq!(body["body"], "sum\n\n`a.zig:7`\nwhy?");
+    }
+
+    #[test]
+    fn check_hello_wants_our_protocol() {
+        assert!(check_hello(Some(r#"{"type":"hello","protocol":1,"version":"0.1.0"}"#)).is_ok());
+        assert_eq!(check_hello(Some(r#"{"type":"hello","protocol":2,"version":"0.9.0"}"#)).unwrap_err(), "WHY app expects protocol 1, core speaks 2: update both");
+        // A core from before the handshake starts with files, or says nothing at all.
+        assert!(check_hello(Some(r#"{"type":"files","repo":"/r","files":[]}"#)).unwrap_err().contains("core speaks 0"));
+        assert!(check_hello(Some("not json")).unwrap_err().contains("core speaks 0"));
+        assert!(check_hello(None).unwrap_err().contains("core speaks 0"));
     }
 
     #[test]

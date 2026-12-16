@@ -51,6 +51,17 @@ func Parse(line []byte) (Inbound, error) {
 
 // Outbound messages. Every field is always written, and slices are never null.
 
+// Protocol is the version of this wire format. Bump it on any change an older
+// app would misread; the app refuses a core that speaks another one.
+const Protocol = 1
+
+// Hello is the first line the core writes, before anything else.
+type Hello struct {
+	Type     string `json:"type"`
+	Protocol int    `json:"protocol"`
+	Version  string `json:"version"`
+}
+
 type FileEntry struct {
 	Path     string `json:"path"`
 	Status   string `json:"status"`

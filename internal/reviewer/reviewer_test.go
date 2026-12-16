@@ -14,6 +14,7 @@ import (
 
 	"github.com/namdang-fdp/why/internal/config"
 	"github.com/namdang-fdp/why/internal/testrepo"
+	"github.com/namdang-fdp/why/internal/wire"
 )
 
 type harness struct {
@@ -29,7 +30,7 @@ func start(t *testing.T, dir string) *harness {
 	outR, outW := io.Pipe()
 	s := &harness{t: t, in: inW, lines: make(chan map[string]any, 100), done: make(chan int, 1)}
 	go func() {
-		s.done <- Run(dir, config.Config{SubmitReview: "review ready: {path} ({count} comment{s})"}, inR, outW)
+		s.done <- Run(dir, config.Config{SubmitReview: "review ready: {path} ({count} comment{s})"}, "9.9.9", inR, outW)
 		outW.Close()
 	}()
 	go func() {
@@ -82,8 +83,11 @@ func repo(t *testing.T) string {
 	return dir
 }
 
-func TestFirstMessageIsFiles(t *testing.T) {
+func TestHelloThenFiles(t *testing.T) {
 	s := start(t, repo(t))
+	if m := <-s.lines; m["type"] != "hello" || m["protocol"].(float64) != wire.Protocol || m["version"] != "9.9.9" {
+		t.Fatalf("first message is not the hello: %v", m)
+	}
 	m := <-s.lines
 	if m["type"] != "files" {
 		t.Fatalf("%v", m)

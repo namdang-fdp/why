@@ -44,7 +44,7 @@ func run(args []string) int {
 		fmt.Print(usage)
 	case "__review":
 		cfg := config.Load(cwd)
-		return reviewer.RunScoped(cwd, cfg, os.Getenv("WHY_REVIEW_BASE"), os.Getenv("WHY_REVIEW_TARGET"), os.Stdin, os.Stdout)
+		return reviewer.RunScoped(cwd, cfg, version, os.Getenv("WHY_REVIEW_BASE"), os.Getenv("WHY_REVIEW_TARGET"), os.Stdin, os.Stdout)
 	case "risk":
 		fs := flag.NewFlagSet("risk", flag.ContinueOnError)
 		base := fs.String("base", "HEAD", "left side of the diff")

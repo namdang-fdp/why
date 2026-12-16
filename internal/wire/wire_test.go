@@ -25,6 +25,7 @@ func fixture(t *testing.T, name, typ string) string {
 
 func TestOutboundFixture(t *testing.T) {
 	cases := map[string]any{
+		"hello": Hello{Type: "hello", Protocol: Protocol, Version: "0.1.0"},
 		"files": Files{Type: "files", Repo: "/Users/me/code/lgtm", Files: []FileEntry{{"src/retry.zig", "modified", 3, 1, 1}}},
 		"file": FileView{Type: "file", Path: "src/retry.zig", Status: "modified",
 			Lines: []Line{
