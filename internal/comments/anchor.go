@@ -182,3 +182,9 @@ func longestIncreasing(pairs [][2]int) [][2]int {
 	}
 	return out
 }
+
+// LineMap is old line → new line (0-based) for every line of from that survives in to.
+func LineMap(from, to string) map[uint32]uint32 {
+	in := interner{}
+	return lineMap(in.lines(from, false), in.lines(to, false))
+}
