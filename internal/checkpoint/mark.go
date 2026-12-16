@@ -21,15 +21,14 @@ type Mark struct {
 	files map[string]marked
 }
 
+// Start takes a new, empty mark; Add fills it.
+func (m *Mark) Start()      { m.files = map[string]marked{} }
 func (m *Mark) Clear()      { m.files = nil }
 func (m *Mark) Taken() bool { return m.files != nil }
 
-// Add records path as it was at the mark. A file deleted by then is recorded
+// Add records path (after Start) as it was at the mark. A file deleted by then is recorded
 // with empty text, so "absent" keeps meaning "not in the review then".
 func (m *Mark) Add(path, text string, removed []uint32) {
-	if m.files == nil {
-		m.files = map[string]marked{}
-	}
 	m.files[path] = marked{text, removed}
 }
 

@@ -33,6 +33,7 @@ func file(rows ...string) *diff.File {
 
 func TestFreshFileNewSinceMark(t *testing.T) {
 	m := &Mark{}
+	m.Start()
 	got := FreshRows(file(" a", "+b", "-c"), "a\nb\n", m)
 	if want := []bool{false, true, true}; !eq(got, want) {
 		t.Fatalf("%v", got)
@@ -41,6 +42,7 @@ func TestFreshFileNewSinceMark(t *testing.T) {
 
 func TestFreshOnlyNewEdit(t *testing.T) {
 	m := &Mark{}
+	m.Start()
 	// Marked after the first edit added "b".
 	m.Add("f", "a\nb\nc\n", nil)
 	// Then "x" arrived.
@@ -53,6 +55,7 @@ func TestFreshOnlyNewEdit(t *testing.T) {
 
 func TestFreshRemovalSinceMark(t *testing.T) {
 	m := &Mark{}
+	m.Start()
 	f0 := file(" a", "-b", " c", " d")
 	m.Add("f", "a\nc\nd\n", RemovedLines(f0))
 	f1 := file(" a", "-b", " c", "-d")
@@ -64,6 +67,7 @@ func TestFreshRemovalSinceMark(t *testing.T) {
 
 func TestContextNeverFresh(t *testing.T) {
 	m := &Mark{}
+	m.Start()
 	m.Add("f", "", nil)
 	for i, b := range FreshRows(file(" a", " b"), "zzz\na\nb\n", m) {
 		if b {
@@ -77,6 +81,7 @@ func TestNoMarkNothingFresh(t *testing.T) {
 	if m.Taken() {
 		t.Fatal("zero mark is taken")
 	}
+	m.Start()
 	m.Add("f", "", nil)
 	m.Clear()
 	if m.Taken() {
