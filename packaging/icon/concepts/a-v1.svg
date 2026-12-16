@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- A "Question in code lines": a ? drawn only with indented code-line bars; the dot is a block cursor. Bars 28 high, r 14, 12 apart. -->
+  <g fill="#000">
+    <rect x="76" y="24" width="104" height="28" rx="14"/>
+    <rect x="56" y="64" width="44" height="28" rx="14"/>
+    <rect x="156" y="64" width="44" height="28" rx="14"/>
+    <rect x="116" y="104" width="72" height="28" rx="14"/>
+    <rect x="116" y="144" width="36" height="28" rx="14"/>
+    <rect x="116" y="188" width="36" height="36" rx="6"/>
+  </g>
+</svg>

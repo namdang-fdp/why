@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- C "The prompt asks": a monoline y followed by a terminal block cursor, as if typed at a prompt. Strokes at 67.5 deg, width 32. -->
+  <g fill="none" stroke="#000" stroke-width="32" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M61 72L101 168.6"/>
+    <path d="M141 72L81 217"/>
+  </g>
+  <rect x="167" y="56" width="44" height="112" rx="4" fill="#000"/>
+</svg>

@@ -1,4 +1,9 @@
-<p align="center"><img src="packaging/icon/why.svg" width="128" alt="WHY"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="packaging/icon/kit/lockup-horizontal-dark.svg">
+    <img src="packaging/icon/kit/lockup-horizontal-light.svg" width="300" alt="why">
+  </picture>
+</p>
 
 # WHY
 

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 256">
+  <!-- exploration lockup: live text (Cascadia Code SemiBold), outline before final -->
+  <g>  <!-- A v3: the hook only turns right, as a ? does: top line, an indented line on the right, a line stepping back to the centre, then the cursor as the dot. -->
+  <g fill="#000">
+    <rect x="56" y="20" width="120" height="32" rx="16"/>
+    <rect x="144" y="68" width="56" height="32" rx="16"/>
+    <rect x="96" y="116" width="88" height="32" rx="16"/>
+    <rect x="96" y="180" width="40" height="40" rx="6"/>
+  </g></g>
+  <text x="288" y="176" font-family="CaskaydiaCove NFM" font-weight="600" font-size="150" letter-spacing="-4" fill="#000">why</text>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 256">
+  <!-- exploration lockup: live text (Cascadia Code SemiBold), outline before final -->
+  <g>  <!-- B v2: the cut is as wide as a stroke, so it reads as intended: the old arm, detached; the new arm, continuous. -->
+  <g fill="none" stroke="#000" stroke-width="34" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M128 220V136L184 39"/>
+    <path d="M94 77L72 39"/>
+  </g></g>
+  <text x="288" y="176" font-family="CaskaydiaCove NFM" font-weight="600" font-size="150" letter-spacing="-4" fill="#000">why</text>
+</svg>

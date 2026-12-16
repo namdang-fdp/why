@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 256">
+  <!-- exploration lockup: live text (Cascadia Code SemiBold), outline before final -->
+  <g>  <!-- C v2: y followed by an underscore cursor on the baseline: unmistakably a prompt, never a letter. -->
+  <g fill="none" stroke="#000" stroke-width="32" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M54 64L94 160.6"/>
+    <path d="M134 64L74 209"/>
+  </g>
+  <rect x="150" y="144" width="64" height="32" rx="4" fill="#000"/></g>
+  <text x="288" y="176" font-family="CaskaydiaCove NFM" font-weight="600" font-size="150" letter-spacing="-4" fill="#000">why</text>
+</svg>
