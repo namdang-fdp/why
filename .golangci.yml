@@ -1,0 +1,24 @@
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - misspell
+    - staticcheck
+    - unused
+  settings:
+    errcheck:
+      exclude-functions:
+        # Writes to the GUI over stdout: if that fails the GUI is gone, nobody to tell.
+        - github.com/namdang-fdp/why/internal/wire.Write
+  exclusions:
+    # Unchecked Close/Flush/Fprint* and friends: the usual idiom, not bugs.
+    presets:
+      - std-error-handling
+    rules:
+      # TODO: remove after protocol handshake PR
+      - path: internal/wire/
+        linters: [errcheck]

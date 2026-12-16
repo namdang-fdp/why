@@ -61,7 +61,9 @@ func TestRenamedHeadUsesOldPath(t *testing.T) {
 	testrepo.Git(t, dir, "mv", "old.txt", "new.txt")
 	testrepo.Write(t, dir, "new.txt", "a\nb\nc\nd\ne\n")
 	r := New(dir, nil)
-	r.Regenerate()
+	if err := r.Regenerate(); err != nil {
+		t.Fatal(err)
+	}
 	if h, ok := r.HeadText("new.txt"); !ok || h != "a\nb\nc\nd\n" {
 		t.Fatalf("%+v head %q", r.Files(), h)
 	}
@@ -73,13 +75,17 @@ func TestMarkThenEdit(t *testing.T) {
 	testrepo.Commit(t, dir)
 	testrepo.Write(t, dir, "a.txt", "1\nx\n3\n")
 	r := New(dir, nil)
-	r.Regenerate()
+	if err := r.Regenerate(); err != nil {
+		t.Fatal(err)
+	}
 	r.Mark()
 	if r.FreshCount() != 0 {
 		t.Fatalf("fresh right after mark: %d", r.FreshCount())
 	}
 	testrepo.Write(t, dir, "a.txt", "1\nx\n3\nnew\n")
-	r.Regenerate()
+	if err := r.Regenerate(); err != nil {
+		t.Fatal(err)
+	}
 	if r.FreshCount() != 1 || len(r.Fresh("a.txt")) != len(r.Find("a.txt").Lines) {
 		t.Fatalf("fresh = %d %v", r.FreshCount(), r.Fresh("a.txt"))
 	}
