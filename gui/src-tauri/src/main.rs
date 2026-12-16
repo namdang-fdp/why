@@ -44,6 +44,38 @@ struct Worktree {
     dirty: Option<u32>,
 }
 
+/// One entry of `git worktree list --porcelain`. A detached HEAD has no branch.
+#[derive(Debug, Default, PartialEq)]
+struct Entry {
+    path: String,
+    head: String,
+    branch: String,
+    bare: bool,
+    prunable: bool,
+}
+
+/// `git worktree list --porcelain`, main worktree first. Entries are blank-line
+/// separated blocks that start with `worktree <path>`.
+fn parse_worktrees(text: &str) -> Vec<Entry> {
+    let mut out: Vec<Entry> = Vec::new();
+    for line in text.lines() {
+        if let Some(p) = line.strip_prefix("worktree ") {
+            out.push(Entry { path: p.into(), ..Entry::default() });
+        } else if let Some(e) = out.last_mut() {
+            if let Some(b) = line.strip_prefix("branch refs/heads/") {
+                e.branch = b.into();
+            } else if let Some(h) = line.strip_prefix("HEAD ") {
+                e.head = h.into();
+            } else if line == "bare" {
+                e.bare = true;
+            } else if line.starts_with("prunable") {
+                e.prunable = true;
+            }
+        }
+    }
+    out
+}
+
 #[derive(Serialize)]
 struct Trees {
     trees: Vec<Worktree>,
@@ -188,11 +220,7 @@ fn repo_of(path: String) -> Option<serde_json::Value> {
         None => path,
     };
     let top = git(&path, &["rev-parse", "--show-toplevel"])?.trim().to_string();
-    let main = git(&top, &["worktree", "list", "--porcelain"])?
-        .lines()
-        .next()?
-        .strip_prefix("worktree ")?
-        .to_string();
+    let main = parse_worktrees(&git(&top, &["worktree", "list", "--porcelain"])?).into_iter().next()?.path;
     Some(json!({ "repo": main, "worktree": top }))
 }
 
@@ -251,20 +279,10 @@ fn list_dirs(prefix: String) -> Vec<Dir> {
 #[tauri::command(async)]
 fn list_worktrees(repo: String) -> Result<Trees, String> {
     let text = git(&repo, &["worktree", "list", "--porcelain"]).ok_or("git worktree list failed")?;
-    let mut trees: Vec<Worktree> = Vec::new();
-    for line in text.lines() {
-        if let Some(p) = line.strip_prefix("worktree ") {
-            trees.push(Worktree { path: p.into(), branch: String::new(), head: String::new(), available: true, ahead: None, dirty: None });
-        } else if let Some(t) = trees.last_mut() {
-            if let Some(b) = line.strip_prefix("branch refs/heads/") {
-                t.branch = b.into();
-            } else if let Some(h) = line.strip_prefix("HEAD ") {
-                t.head = h.chars().take(7).collect();
-            } else if line == "bare" || line.starts_with("prunable") {
-                t.available = false;
-            }
-        }
-    }
+    let mut trees: Vec<Worktree> = parse_worktrees(&text)
+        .into_iter()
+        .map(|e| Worktree { available: !e.bare && !e.prunable, head: e.head.chars().take(7).collect(), path: e.path, branch: e.branch, ahead: None, dirty: None })
+        .collect();
     let base = ["main", "master"]
         .into_iter()
         .find(|b| git(&repo, &["rev-parse", "--verify", "--quiet", &format!("refs/heads/{b}")]).is_some())
@@ -444,20 +462,7 @@ fn stale_worktrees(repo: String) -> Result<serde_json::Value, String> {
     let text = git(&repo, &["worktree", "list", "--porcelain"]).ok_or("git worktree list failed")?;
     let mut found = Vec::new();
     let mut dirty = 0;
-    let mut cur: Option<(String, String)> = None;
-    let mut all: Vec<(String, String)> = Vec::new();
-    for line in text.lines().chain(std::iter::once("")) {
-        if let Some(p) = line.strip_prefix("worktree ") {
-            cur = Some((p.to_string(), String::new()));
-        } else if let (Some(b), Some(c)) = (line.strip_prefix("branch refs/heads/"), cur.as_mut()) {
-            c.1 = b.to_string();
-        } else if line.is_empty() {
-            if let Some(c) = cur.take() {
-                all.push(c);
-            }
-        }
-    }
-    for (path, branch) in all.into_iter().skip(1).filter(|(_, b)| !b.is_empty()) {
+    for Entry { path, branch, .. } in parse_worktrees(&text).into_iter().skip(1).filter(|e| !e.branch.is_empty()) {
         let Some(head) = git(&path, &["rev-parse", "HEAD"]).map(|h| h.trim().to_string()) else { continue };
         let Some(pr) = prs.iter().find(|p| p["headRefName"] == branch && p["headRefOid"] == head && p["state"] != "OPEN") else { continue };
         if git(&path, &["status", "--porcelain=v1", "--untracked-files=all"]).map(|s| !s.trim().is_empty()).unwrap_or(true) {
@@ -475,11 +480,11 @@ fn stale_worktrees(repo: String) -> Result<serde_json::Value, String> {
 #[tauri::command(async)]
 fn remove_worktree(repo: String, path: String) -> Result<(), String> {
     let text = git(&repo, &["worktree", "list", "--porcelain"]).ok_or("git worktree list failed")?;
-    let paths: Vec<&str> = text.lines().filter_map(|l| l.strip_prefix("worktree ")).collect();
-    if paths.first() == Some(&path.as_str()) {
+    let paths: Vec<String> = parse_worktrees(&text).into_iter().map(|e| e.path).collect();
+    if paths.first() == Some(&path) {
         return Err("that is the main worktree".into());
     }
-    if !paths.contains(&path.as_str()) {
+    if !paths.contains(&path) {
         return Err("not a worktree of this repo".into());
     }
     let out = Command::new("git").args(["-C", &repo, "worktree", "remove", &path]).output().map_err(|e| e.to_string())?;
@@ -695,6 +700,23 @@ mod tests {
         let body = review_payload("abc", "COMMENT", "sum", &rs, false);
         assert!(body.get("comments").is_none());
         assert_eq!(body["body"], "sum\n\n`a.zig:7`\nwhy?");
+    }
+
+    #[test]
+    fn parse_worktrees_reads_every_kind() {
+        let text = "worktree /r\nbare\n\n\
+worktree /r/main\nHEAD 1111111aaaa\nbranch refs/heads/main\n\n\
+worktree /r/detached\nHEAD 2222222bbbb\ndetached\n\n\
+worktree /r/gone\nHEAD 3333333cccc\nbranch refs/heads/feat/gone\nlocked\nprunable gitdir file points to non-existent location\n";
+        let e = parse_worktrees(text);
+        assert_eq!(e.len(), 4);
+        assert_eq!(e[0], Entry { path: "/r".into(), bare: true, ..Entry::default() });
+        assert_eq!(e[1], Entry { path: "/r/main".into(), head: "1111111aaaa".into(), branch: "main".into(), ..Entry::default() });
+        assert_eq!(e[2], Entry { path: "/r/detached".into(), head: "2222222bbbb".into(), ..Entry::default() });
+        assert_eq!(e[3], Entry { path: "/r/gone".into(), head: "3333333cccc".into(), branch: "feat/gone".into(), prunable: true, ..Entry::default() });
+        assert!(parse_worktrees("").is_empty());
+        // A path with spaces is kept whole.
+        assert_eq!(parse_worktrees("worktree /a b/c\n")[0].path, "/a b/c");
     }
 
     #[test]
