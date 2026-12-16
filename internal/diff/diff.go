@@ -81,13 +81,14 @@ func Parse(text string) ([]File, error) {
 		}
 		switch {
 		case strings.HasPrefix(line, "--- ") && !inHunk:
-			if arg := line[4:]; arg == "/dev/null" {
+			// git ends the name with a tab when it contains a space
+			if arg := strings.TrimRight(line[4:], "\t"); arg == "/dev/null" {
 				cur.Status = "added"
 			} else {
 				cur.OldPath = stripPrefix(arg)
 			}
 		case strings.HasPrefix(line, "+++ ") && !inHunk:
-			if arg := line[4:]; arg == "/dev/null" {
+			if arg := strings.TrimRight(line[4:], "\t"); arg == "/dev/null" {
 				cur.Status = "deleted"
 			} else {
 				cur.NewPath = stripPrefix(arg)

@@ -48,8 +48,8 @@ func TestParseMixedFixture(t *testing.T) {
 func TestParseQuotedAndRenamed(t *testing.T) {
 	raw := "diff --git a/a b/ñ.go b/a b/ñ.go\n" +
 		"index 1111111..2222222 100644\n" +
-		"--- a/a b/ñ.go\n" +
-		"+++ b/a b/ñ.go\n" +
+		"--- a/a b/ñ.go\t\n" +
+		"+++ b/a b/ñ.go\t\n" +
 		"@@ -1 +1 @@\n" +
 		"-old\r\n" +
 		"+new\r\n" +
