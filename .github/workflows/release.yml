@@ -1,0 +1,99 @@
+name: Release
+
+# `git tag vX.Y.Z && git push --tags` publishes a GitHub Release: the `why` CLI
+# (GoReleaser) and the Linux app (AppImage, .deb) with `why-core` inside, each
+# with a build provenance attestation. The notes are CHANGELOG.md's section.
+on:
+  push:
+    tags: ["v*"]
+
+permissions: {}
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  cli:
+    name: CLI (GoReleaser, draft release)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag matches every version; notes from CHANGELOG.md
+        run: ./packaging/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@v7
+        with:
+          version: "~> v2"
+          args: release --clean --release-notes ${{ runner.temp }}/notes.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-checksums: dist/checksums.txt
+
+  app:
+    name: App (AppImage, .deb)
+    needs: cli
+    # The oldest supported runner, so the AppImage runs on older glibc too.
+    runs-on: ubuntu-22.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tauri system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: gui/src-tauri
+      # Tauri's externalBin wants <name>-<target triple>; the bundle installs it
+      # as why-core beside why-gui, where the app looks for it.
+      - name: Build why-core
+        run: |
+          triple=$(rustc -vV | sed -n 's/^host: //p')
+          CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o "gui/src-tauri/binaries/why-core-$triple" ./cmd/why
+      - id: tauri
+        uses: tauri-apps/tauri-action@action-v1.0.0
+        with:
+          projectPath: gui
+          args: --config ${{ github.workspace }}/gui/src-tauri/tauri.release.conf.json
+          uploadUpdaterJson: false
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            gui/src-tauri/target/release/bundle/appimage/*.AppImage
+            gui/src-tauri/target/release/bundle/deb/*.deb
+      - name: Add the bundles to the draft release
+        run: |
+          gh release upload "$GITHUB_REF_NAME" --clobber \
+            gui/src-tauri/target/release/bundle/appimage/*.AppImage \
+            gui/src-tauri/target/release/bundle/deb/*.deb
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  publish:
+    name: Publish the release
+    needs: [cli, app]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - run: gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft=false --latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

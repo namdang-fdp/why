@@ -1,0 +1,32 @@
+# The `why` CLI for a GitHub Release. The release workflow runs this on a v* tag;
+# `goreleaser release --snapshot --clean` builds the same archives locally into dist/.
+version: 2
+project_name: why
+
+builds:
+  - id: why
+    main: ./cmd/why
+    binary: why
+    env: [CGO_ENABLED=0]
+    flags: [-trimpath]
+    ldflags: [-s -w]
+    goos: [linux, darwin]
+    goarch: [amd64, arm64]
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  - formats: [tar.gz]
+    name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    files: [LICENSE, NOTICE, README.md, CHANGELOG.md]
+
+checksum:
+  name_template: checksums.txt
+
+# Notes come from CHANGELOG.md (--release-notes), not from commit messages.
+changelog:
+  disable: true
+
+release:
+  # The app job adds its bundles, then the publish job makes the release public.
+  draft: true
+  replace_existing_draft: true
