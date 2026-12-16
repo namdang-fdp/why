@@ -1,7 +1,7 @@
 # WHY: `make` builds bin/why, `make gui` builds and installs the desktop app.
 PREFIX ?= $(HOME)/.local
 
-.PHONY: build test gui install oracle
+.PHONY: build test test-js gui install oracle
 
 build:
 	go build -trimpath -ldflags="-s -w" -o bin/why ./cmd/why
@@ -9,6 +9,10 @@ build:
 test:
 	go vet ./...
 	go test -race ./...
+
+# The page's pure helpers, with node's own runner: no package.json, no dependencies.
+test-js:
+	node --test gui/test/state.test.js
 
 gui: build
 	$(MAKE) -C gui install
