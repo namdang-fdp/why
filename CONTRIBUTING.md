@@ -26,6 +26,7 @@ Scopes are package or area names, for example `feat(risk): ...`, `fix(gui): ...`
 
 The checks CI runs are in [`.github/workflows/ci.yml`](.github/workflows/ci.yml); that file is the
 source of truth. Run the parts you touched before you push.
+New to the code? Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first; [docs/PROTOCOL.md](docs/PROTOCOL.md) is the app↔core wire format.
 
 ### Go core (`cmd/why`, `internal/*`)
 

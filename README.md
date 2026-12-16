@@ -43,7 +43,7 @@ why risk --base main --strict     # against a branch, fail on fewer asserts too
 
 The app starts `why-core __review` (the installed copy of `bin/why`) in the
 repository on screen. It speaks one JSON object per line over stdin/stdout;
-`internal/wire` has every message.
+`internal/wire` has every message. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) maps the code and [docs/PROTOCOL.md](docs/PROTOCOL.md) the protocol.
 
 ## Configure
 
