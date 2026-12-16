@@ -14,25 +14,24 @@ const siteOrigin = readFileSync(
 
 const pages = {
   "index.html": [
-    `${base}/releases/latest`,
     base,
     `${base}/blob/main/SECURITY.md`,
-    `${base}/blob/main/LICENSE-MIT`,
-    `${base}/blob/main/LICENSE-APACHE`,
+    `${base}/blob/main/LICENSE`,
+    `${base}/blob/main/NOTICE`,
+    `${base}/blob/main/README.md`,
     `${base}/issues`,
-    `${base}/blob/main/why-brain/05%20-%20Research.md`,
-    `${base}/releases/latest/download/SHA256SUMS`,
+    "https://github.com/kunkka19xx/lgtm",
     "/about/",
     "/changelog/",
   ],
-  "about/index.html": [base, "/changelog/", `${base}/blob/main/SECURITY.md`],
-  "changelog/index.html": [
-    `${base}/blob/main/CHANGELOG.md`,
-    `${base}/releases/tag/v0.3.0`,
-    `${base}/releases/tag/v0.2.1`,
-    `${base}/releases/tag/v0.2.0`,
-    `${base}/releases/tag/v0.1.0`,
+  "about/index.html": [
+    base,
+    "/changelog/",
+    `${base}/blob/main/SECURITY.md`,
+    `${base}/blob/main/NOTICE`,
+    "https://github.com/kunkka19xx/lgtm",
   ],
+  "changelog/index.html": [`${base}/blob/main/CHANGELOG.md`],
 };
 
 const read = (file) => readFileSync(join(dist, file), "utf8");
