@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=WHY
+GenericName=Code review
+Comment=Read what your agent wrote, and ask it why
+Exec=@BIN@/why-gui %F
+Icon=why
+Terminal=false
+Categories=Development;
+StartupWMClass=why-gui

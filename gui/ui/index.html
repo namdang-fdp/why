@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>WHY</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app" data-screen="start">
+  <header id="titlebar" data-tauri-drag-region>
+    <div class="tb-l">
+      <button id="btn-sb" class="ib" aria-label="Sidebar"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M6 3v10"/></svg></button>
+      <button id="btn-tr" class="ib" aria-label="File tree"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h11M5.5 8h8M5.5 12.5h8M2.5 8h.01M2.5 12.5h.01"/></svg></button>
+    </div>
+    <div id="title" data-tauri-drag-region></div>
+    <div class="tools">
+      <div class="seg" id="scopeseg" hidden style="--n:2;--i:0"><button data-scope="branch">Branch</button><button data-scope="uncommitted">Uncommitted</button></div>
+      <div class="seg" id="viewseg" style="--n:2;--i:0"><button data-view="unified">Unified</button><button data-view="split">Split</button></div>
+      <button id="finish" class="btn pri" hidden>Finish</button>
+    </div>
+  </header>
+  <div id="body">
+    <nav id="sidebar" aria-label="Worktrees and pull requests"><div class="pane-in">
+      <button class="repo" id="repo" aria-label="Switch project"><b id="repoName"></b><span id="repoPath"></span></button>
+      <section class="sec"><button class="sec-h" data-sec="worktrees"><span class="ch open">▸</span>Worktrees</button><div class="sec-w"><div class="sec-b" id="wlist"></div></div></section>
+      <section class="sec"><button class="sec-h" data-sec="prs"><span class="ch open">▸</span>Pull requests</button><div class="sec-w"><div class="sec-b" id="plist"></div></div></section>
+    </div></nav>
+    <aside id="tree" aria-label="File tree"><div class="pane-in">
+      <div class="tree-h"><span class="t">Files</span><div class="seg" id="treeseg" style="--n:2;--i:0"><button data-tm="changed">Changed</button><button data-tm="all">All</button></div></div>
+      <div class="sum" id="sum"></div>
+      <div id="rows" role="tree"></div>
+    </div></aside>
+    <main id="main">
+      <div id="fhead"></div>
+      <div id="diff"><div id="lines"><div id="cursor" class="off"></div><div id="drows"></div></div></div>
+    </main>
+  </div>
+  <div id="start"></div>
+  <footer id="status">
+    <span id="mode" class="mode">NORMAL</span><span id="sbranch" class="mute"></span><span id="spos"></span>
+    <input id="sq" hidden autocomplete="off" spellcheck="false" aria-label="Search the diff" placeholder="/">
+    <span class="grow"></span><span id="spchord" class="mute"></span><span id="sfresh" class="fresh" hidden></span><span id="srisk" class="pend" hidden></span><span id="spend" class="pend" hidden></span>
+    <button id="shelp" class="ib sm" aria-label="Keys">?</button>
+  </footer>
+</div>
+<div id="overlay"></div>
+<div id="toast" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

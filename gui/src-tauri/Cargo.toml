@@ -1,0 +1,23 @@
+[package]
+name = "why-gui"
+version = "0.1.0"
+description = "WHY: review what your agent wrote, as a desktop app"
+edition = "2021"
+license = "Apache-2.0"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+default = ["custom-protocol"]
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true

@@ -1,0 +1,7 @@
+WHY
+Copyright 2026 Đặng Phương Nam
+
+This product is a Go port of lgtm (https://github.com/kunkka19xx/lgtm),
+Copyright kunkka19xx and contributors, licensed under the Apache License 2.0.
+The review backend was rewritten from Zig to Go and modified; the desktop
+app was built on top of it. See LICENSE for the full license text.
