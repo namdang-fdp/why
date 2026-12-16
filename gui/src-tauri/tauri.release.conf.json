@@ -1,0 +1,11 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "mainBinaryName": "why-gui",
+  "bundle": {
+    "active": true,
+    "targets": ["appimage", "deb"],
+    "category": "DeveloperTool",
+    "shortDescription": "Review what your coding agent wrote",
+    "externalBin": ["binaries/why-core"]
+  }
+}

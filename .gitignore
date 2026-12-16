@@ -3,3 +3,5 @@ gui/src-tauri/target/
 gui/src-tauri/gen/
 node_modules/
 .superpowers/
+gui/src-tauri/binaries/
+/dist/
