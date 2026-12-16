@@ -6,13 +6,6 @@ All notable changes to WHY are listed here. The format follows
 
 ## [Unreleased]
 
-### Added
-
-- Protocol handshake: the core's first line says which wire protocol it speaks
-  (`{"type":"hello","protocol":1,"version":"0.1.0"}`). The app refuses a core that speaks another
-  one, or none, with "WHY app expects protocol 1, core speaks N: update both" instead of failing
-  silently.
-
 ## [0.1.0] - 2026-12-16
 
 A new start: WHY is now a Go port of [lgtm](https://github.com/kunkka19xx/lgtm)'s review
@@ -32,6 +25,12 @@ backend, with a Tauri desktop app on top. The earlier Rust/React WHY (0.1–0.3)
 - Desktop app: worktrees and pull requests side by side, file tree and search, unified or split
   diff, light and dark.
 - New logo: a question mark made of code lines.
+- Protocol handshake: the core's first line says which wire protocol it speaks
+  (`{"type":"hello","protocol":1,"version":"0.1.0"}`). The app refuses a core that speaks another
+  one, or none, with "WHY app expects protocol 1, core speaks N: update both" instead of failing
+  silently.
+- Packaged release: the Linux app as an AppImage and a `.deb` with the core inside, and the `why`
+  CLI for Linux and macOS (amd64, arm64), each with a build provenance attestation.
 
 ### Fixed (compared with lgtm)
 
@@ -41,4 +40,4 @@ backend, with a Tauri desktop app on top. The earlier Rust/React WHY (0.1–0.3)
 - An over-long input line is dropped instead of ending the session.
 
 [Unreleased]: https://github.com/namdang-fdp/why/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/namdang-fdp/why/commits/main
+[0.1.0]: https://github.com/namdang-fdp/why/releases/tag/v0.1.0
