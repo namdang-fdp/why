@@ -52,7 +52,7 @@ drive() {
 
 normalise() {
 	sed -e "s#$1#REPO#g" -e 's#\.lgtm/phone-review-#.why/review-#g' "$2" |
-		jq -cS 'del(.lines[]?.runs)' | awk '!seen[$0]++' # timing makes repeats differ; compare distinct messages in order
+		jq -cS 'select(.type != "hello") | del(.lines[]?.runs)' | awk '!seen[$0]++' # timing makes repeats differ; compare distinct messages in order
 }
 
 mkrepo "$work/zig"

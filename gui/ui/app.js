@@ -26,6 +26,8 @@ function onWire({ key, line }) {
   else if (m.type === "noted" && !m.ok) toast(m.why || "Could not save the comment");
   else if (m.type === "fresh") onFresh(m);
   else if (m.type === "written") onWritten(m);
+  // From the app itself, not the child: the core speaks another protocol. Kept on screen, not only toasted.
+  else if (m.type === "error") { S.loading = false; S.plainErr = m.message; toast(m.message); renderAll(); }
 }
 
 function onFiles(m) {
@@ -101,7 +103,7 @@ async function openRepo(repo, wt) {
 }
 
 function resetReview() {
-  Object.assign(S, { files: [], allFiles: [], view: null, curPath: null, cur: 0, composer: null, search: null, draft: "", want: null, focus: "diff", q: "", enter: true, threads: [], composerReply: null, copyNext: false, freshGo: 0 });
+  Object.assign(S, { files: [], allFiles: [], view: null, curPath: null, cur: 0, composer: null, search: null, draft: "", want: null, focus: "diff", q: "", enter: true, threads: [], composerReply: null, copyNext: false, freshGo: 0, plainErr: "" });
   S.fresh = { total: 0, files: {}, path: "", rows: new Set() };
   S.risk = new Map();
   S.raw.clear(); S.open.clear();

@@ -51,13 +51,14 @@ type session struct {
 }
 
 // Run serves the working tree against HEAD until in closes, and returns the exit code.
-func Run(dir string, cfg config.Config, in io.Reader, out io.Writer) int {
-	return RunScoped(dir, cfg, "", "", in, out)
+// version is the core's own, sent in the hello.
+func Run(dir string, cfg config.Config, version string, in io.Reader, out io.Writer) int {
+	return RunScoped(dir, cfg, version, "", "", in, out)
 }
 
 // RunScoped is Run with the GUI's scope: base alone is the working tree
 // against base, base and target are two trees.
-func RunScoped(dir string, cfg config.Config, base, target string, in io.Reader, out io.Writer) int {
+func RunScoped(dir string, cfg config.Config, version, base, target string, in io.Reader, out io.Writer) int {
 	abs, err := filepath.Abs(dir)
 	if err == nil {
 		dir = abs
@@ -73,6 +74,10 @@ func RunScoped(dir string, cfg config.Config, base, target string, in io.Reader,
 	if b, err := os.ReadFile(filepath.Join(dir, notesFile)); err == nil {
 		s.notes = comments.Read(b)
 	}
+
+	// First, and flushed at once, so the app can check it without waiting for the diff.
+	wire.Write(s.out, wire.Hello{Type: "hello", Protocol: wire.Protocol, Version: version})
+	s.out.Flush()
 
 	lines := make(chan []byte, 64)
 	go readLines(in, lines)
