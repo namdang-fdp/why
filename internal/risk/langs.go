@@ -30,12 +30,12 @@ var byExt = map[string]*Lang{
 	"cs": csharp, "csx": csharp,
 	"c": clang, "h": clang,
 	"java": {TestDecl: []string{"@Test", "@ParameterizedTest", "@RepeatedTest", "@TestFactory", "@TestTemplate"}, AssertNames: []string{"assert"}, SkipNames: []string{"@Disabled", "@Ignore", "assumeTrue(", "assumeFalse(", "assumeThat(", "assumeNotNull("}},
-	"lua": lua, "rockspec": lua,
+	"lua":  lua, "rockspec": lua,
 	"py": python, "pyi": python,
 	"zig": zig, "zon": zig,
 	"rs":    {TestDecl: []string{"#[test]", "#[tokio::test]"}, AssertNames: []string{"assert!", "assert_eq!", "assert_ne!"}, SkipNames: []string{"#[ignore]"}},
 	"swift": {TestDecl: []string{"func test", "@Test"}, AssertNames: []string{"XCTAssert", "#expect("}, SkipNames: []string{"XCTSkip", "throw XCTSkip"}},
-	"sh": shell, "bash": shell, "zsh": shell, "ksh": shell, "mksh": shell, "ash": shell, "bats": shell,
+	"sh":    shell, "bash": shell, "zsh": shell, "ksh": shell, "mksh": shell, "ash": shell, "bats": shell,
 }
 
 var (
