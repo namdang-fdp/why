@@ -6,6 +6,13 @@ All notable changes to WHY are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Protocol handshake: the core's first line says which wire protocol it speaks
+  (`{"type":"hello","protocol":1,"version":"0.1.0"}`). The app refuses a core that speaks another
+  one, or none, with "WHY app expects protocol 1, core speaks N: update both" instead of failing
+  silently.
+
 ## [0.1.0] - 2026-12-16
 
 A new start: WHY is now a Go port of [lgtm](https://github.com/kunkka19xx/lgtm)'s review
