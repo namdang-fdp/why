@@ -1,0 +1,61 @@
+name: Bug report
+description: Something in WHY does not work as it should.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. For a security problem, do not file an issue: see SECURITY.md.
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where
+      options:
+        - Desktop app
+        - CLI (why)
+        - Site
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Arch Linux, KDE Plasma 6 (Wayland)"
+    validations:
+      required: true
+  - type: input
+    id: why-version
+    attributes:
+      label: "Output of `why --version`"
+      placeholder: why 0.1.0
+    validations:
+      required: true
+  - type: input
+    id: git-version
+    attributes:
+      label: "Output of `git --version`"
+      placeholder: git version 2.47.1
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a repository with ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+      description: Paste error messages as text. Screenshots help for the app.
+    validations:
+      required: true
