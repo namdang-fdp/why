@@ -18,7 +18,3 @@ linters:
     # Unchecked Close/Flush/Fprint* and friends: the usual idiom, not bugs.
     presets:
       - std-error-handling
-    rules:
-      # TODO: remove after protocol handshake PR
-      - path: internal/wire/
-        linters: [errcheck]

@@ -72,12 +72,16 @@ func TestInboundFixture(t *testing.T) {
 
 func TestEmptySlicesAreArrays(t *testing.T) {
 	var b bytes.Buffer
-	Write(&b, FileView{Type: "file", Lines: []Line{}, Hunks: []HunkHead{}, Notes: []Note{}})
+	if err := Write(&b, FileView{Type: "file", Lines: []Line{}, Hunks: []HunkHead{}, Notes: []Note{}}); err != nil {
+		t.Fatal(err)
+	}
 	if strings.Contains(b.String(), "null") {
 		t.Fatal(b.String())
 	}
 	b.Reset()
-	Write(&b, Line{Text: "<a & b>"})
+	if err := Write(&b, Line{Text: "<a & b>"}); err != nil {
+		t.Fatal(err)
+	}
 	if !strings.Contains(b.String(), "<a & b>") {
 		t.Fatal(b.String())
 	}

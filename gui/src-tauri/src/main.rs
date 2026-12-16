@@ -389,10 +389,9 @@ fn pr_refs(repo: String, number: u32, base_ref: String, base_oid: String, head_o
     if !has_commit(&repo, &head_oid) {
         fetch(&repo, remote, &format!("pull/{number}/head"))?;
     }
-    if !has_commit(&repo, &base_oid) {
-        if fetch(&repo, remote, &base_ref).is_err() || !has_commit(&repo, &base_oid) {
-            fetch(&repo, remote, &base_oid)?;
-        }
+    // The base branch first; its exact commit only if the branch has moved past it.
+    if !has_commit(&repo, &base_oid) && (fetch(&repo, remote, &base_ref).is_err() || !has_commit(&repo, &base_oid)) {
+        fetch(&repo, remote, &base_oid)?;
     }
     let base = git(&repo, &["merge-base", &base_oid, &head_oid]).ok_or("no common ancestor with the base")?;
     Ok(Refs { base: base.trim().to_string(), target: head_oid })

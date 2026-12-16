@@ -78,8 +78,6 @@ jobs:
         with:
           workspaces: gui/src-tauri
       - run: cargo clippy --locked -- -D warnings
-        # TODO: remove after protocol handshake PR (clippy::collapsible_if in src/main.rs)
-        continue-on-error: true
       - run: cargo test --locked
       - uses: taiki-e/install-action@v2
         with:
