@@ -22,6 +22,27 @@ agent edits.
 - **Submit:** open comments become `.why/review-N.md`, and one line tells the
   agent where it is.
 
+![WHY reviewing a live diff](site/src/assets/shots/hero.png)
+
+## Quick start
+
+Linux, x86_64.
+
+1. **Download** the AppImage or the `.deb` from
+   [Releases](https://github.com/namdang-fdp/why/releases/latest).
+2. **Run** it on the repository your agent works in:
+   ```bash
+   chmod +x WHY_*_amd64.AppImage && ./WHY_*_amd64.AppImage ~/code/my-project
+   # or: sudo apt install ./WHY_*_amd64.deb && why-gui ~/code/my-project
+   ```
+3. **Point your agent at it:** let the agent edit, comment on its lines as the
+   diff updates, then Submit. The review is written to `.why/review-N.md` and
+   copied, ready to paste back to the agent.
+
+Every release file has a build provenance attestation. Check a download with
+`gh attestation verify <file> --repo namdang-fdp/why`. The `why` CLI alone
+(Linux and macOS) is in the same release as `why_<version>_<os>_<arch>.tar.gz`.
+
 ## Build
 
 Needs Go 1.25+, git, and for the app Rust + the
