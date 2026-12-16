@@ -160,7 +160,7 @@ func Write(s *Store) []byte {
 		if c.Span <= 1 {
 			c.Span = 0
 		}
-		enc.Encode(c) // a struct of strings and numbers cannot fail
+		_ = enc.Encode(c) // a struct of strings and numbers cannot fail
 	}
 	return buf.Bytes()
 }

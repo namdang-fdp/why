@@ -319,7 +319,7 @@ func (s *session) writeState(rel string, data []byte) error {
 	}
 	ignore := filepath.Join(dir, ".gitignore")
 	if _, err := os.Stat(ignore); err != nil {
-		os.WriteFile(ignore, []byte("*\n"), 0o644)
+		_ = os.WriteFile(ignore, []byte("*\n"), 0o644) // best effort: only keeps state out of git status
 	}
 	tmp := filepath.Join(s.dir, rel+".tmp")
 	if err := os.WriteFile(tmp, data, 0o644); err != nil {

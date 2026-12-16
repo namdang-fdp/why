@@ -14,8 +14,13 @@ concurrency:
 
 jobs:
   go:
-    name: Go (vet, test, build)
-    runs-on: ubuntu-latest
+    # Linux keeps the exact name the main ruleset requires.
+    name: Go (vet, test, build)${{ matrix.os != 'ubuntu-latest' && format(' ({0})', matrix.os) || '' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
@@ -26,6 +31,11 @@ jobs:
       - name: git identity for test repositories
         run: git config --global user.email ci@example.invalid && git config --global user.name ci
       - run: go vet ./...
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.15.0
+      - name: govulncheck
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
       - run: go test -race ./...
       - run: make build && ./bin/why --version
 
@@ -62,7 +72,16 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: gui/src-tauri
+      - run: cargo clippy --locked -- -D warnings
+        # TODO: remove after protocol handshake PR (clippy::collapsible_if in src/main.rs)
+        continue-on-error: true
       - run: cargo test --locked
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - run: cargo audit
