@@ -1,0 +1,57 @@
+---
+import { release } from "../data/release";
+
+const items = [
+  {
+    title: "The live diff of every worktree",
+    body: "Open a repository and WHY lists its git worktrees, including the ones your agents create. Each shows its changes against the working base or the branch it forked from, and updates while the agent works.",
+  },
+  {
+    title: "Comments that follow the code",
+    body: "Comment on any line, added or removed. When the agent edits around it, the comment moves with its line. When the line is gone, the comment turns stale instead of jumping to a line it was never about.",
+  },
+  {
+    title: "Mark what you have read",
+    body: "Take a mark when you have read the change so far. Rows that arrive after it are flagged, so a second pass shows only what is new.",
+  },
+  {
+    title: "One review, handed back",
+    body: "Submit, and every open comment becomes .why/review-N.md, grouped by file and ordered by line. You tell the agent one short line: where the file is.",
+  },
+  {
+    title: "Pull requests next to worktrees",
+    body: "With the GitHub CLI signed in, open pull requests sit beside your worktrees: read a PR's diff and its review threads, reply, and finish a review without leaving the app.",
+  },
+  {
+    title: "Find anything",
+    body: "A file tree of the change and of the whole repository, search across files, unified or split diff, syntax colour for over 200 languages, light and dark.",
+  },
+] as const;
+---
+
+<section
+  id="today"
+  class="mx-auto max-w-5xl px-4 py-20 sm:px-6 md:py-28"
+  aria-labelledby="today-title"
+>
+  <div class="max-w-2xl">
+    <p data-reveal class="text-accent text-sm tracking-wide uppercase">
+      Today, in v{release.version}
+    </p>
+    <h2
+      id="today-title"
+      data-reveal
+      class="font-display mt-3 text-4xl leading-tight tracking-tight sm:text-5xl"
+    >
+      What WHY <em class="text-accent">does</em>
+    </h2>
+  </div>
+  <ul class="mt-12 grid gap-5 sm:grid-cols-2">
+    {items.map((item) => (
+      <li data-reveal class="border-line bg-surface rounded-3xl border p-7">
+        <h3 class="text-xl leading-snug">{item.title}</h3>
+        <p class="text-muted mt-3 leading-relaxed">{item.body}</p>
+      </li>
+    ))}
+  </ul>
+</section>

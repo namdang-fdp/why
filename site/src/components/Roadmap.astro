@@ -1,0 +1,59 @@
+---
+const planned = [
+  {
+    title: "Packaged releases",
+    body: "An AppImage and an AUR package, so trying WHY no longer means building it.",
+  },
+  {
+    title: "Instant refresh",
+    body: "File-system events in front of the git poll, so an agent's write reaches the window at once.",
+  },
+  {
+    title: "Ask the agent in place",
+    body: "Send one comment to a running agent and see its answer next to the line, not only as a review file.",
+  },
+] as const;
+const limits = [
+  "Linux only, and built from source: there are no packaged releases yet.",
+  "Needs Go 1.25+, git, Rust and the Tauri 2 system libraries to build.",
+  "The diff refreshes by polling git, so a change can take a fraction of a second to show.",
+  "Files over 1 MB are shown without syntax colour.",
+  "The terminal UI of lgtm, which WHY is ported from, is not part of WHY.",
+] as const;
+---
+
+<section
+  id="not-yet"
+  class="mx-auto max-w-5xl px-4 py-20 sm:px-6 md:py-28"
+  aria-labelledby="not-yet-title"
+>
+  <div class="max-w-2xl">
+    <h2
+      id="not-yet-title"
+      data-reveal
+      class="font-display text-4xl leading-tight tracking-tight sm:text-5xl"
+    >
+      What it is not, <em class="text-accent">yet</em>
+    </h2>
+    <p data-reveal class="text-muted mt-6 text-lg leading-relaxed">
+      These are plans, not shipped features. Nothing here is a promise, and nothing has a date.
+    </p>
+  </div>
+  <ol class="mt-12 grid gap-5 md:grid-cols-3">
+    {planned.map((item) => (
+      <li data-reveal class="border-line rounded-3xl border border-dashed p-7">
+        <p class="text-muted font-mono text-sm">planned, not shipped</p>
+        <h3 class="mt-3 text-xl">{item.title}</h3>
+        <p class="text-muted mt-2 leading-relaxed">{item.body}</p>
+      </li>
+    ))}
+  </ol>
+  <h3 data-reveal class="mt-14 text-xl">
+    Limits today
+  </h3>
+  <ul data-reveal class="text-muted mt-4 max-w-2xl list-disc space-y-2 pl-5 leading-relaxed">
+    {limits.map((limit) => (
+      <li>{limit}</li>
+    ))}
+  </ul>
+</section>

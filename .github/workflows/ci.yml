@@ -29,6 +29,26 @@ jobs:
       - run: go test -race ./...
       - run: make build && ./bin/why --version
 
+  site:
+    name: Site (build, check)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: site/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: site/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm check && pnpm check:version && pnpm check:copy && pnpm check:size
+
   gui:
     name: GUI (cargo test)
     runs-on: ubuntu-latest

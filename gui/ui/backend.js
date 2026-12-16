@@ -32,12 +32,12 @@ async function mockInvoke(cmd, a) {
     case "copy_text": mock.copied = a.text; return;
     case "open_editor": mock.edited = a; return;
     case "pr_threads": return [
-      { id: 11, path: "build.zig.zon", line: 3, original_line: 3, side: "RIGHT", in_reply_to_id: null, user: "linh", body: "Bump the fingerprint too?", created_at: "2026-12-14T09:00:00Z" },
-      { id: 12, path: "build.zig.zon", line: 3, original_line: 3, side: "RIGHT", in_reply_to_id: 11, user: "nam", body: "Not for a patch release.", created_at: "2026-12-14T10:00:00Z" },
-      { id: 13, path: "build.zig.zon", line: null, original_line: 9, side: "RIGHT", in_reply_to_id: null, user: "linh", body: "Old note on code that moved.", created_at: "2026-12-10T10:00:00Z" },
+      { id: 11, path: "README.md", line: 3, original_line: 3, side: "RIGHT", in_reply_to_id: null, user: "linh", body: "Mention --json in the usage block too?", created_at: "2026-12-14T09:00:00Z" },
+      { id: 12, path: "README.md", line: 3, original_line: 3, side: "RIGHT", in_reply_to_id: 11, user: "nam", body: "Done in the next push.", created_at: "2026-12-14T10:00:00Z" },
+      { id: 13, path: "README.md", line: null, original_line: 9, side: "RIGHT", in_reply_to_id: null, user: "linh", body: "Old note on code that moved.", created_at: "2026-12-10T10:00:00Z" },
     ];
     case "reply_thread": await lag(200); return "99";
-    case "risk": return { code: 1, text: "\n src/ui/files.zig  1 test removed\n   12  - test \"lists the files\" {\n\n 1 file checks less than it did: 1 test removed\n\n" };
+    case "risk": return { code: 1, text: "\n internal/risk/risk_test.go  1 test removed, 1 fewer assertion\n   60  - func TestQuotedVocabularyIsData(t *testing.T) {\n\n 1 file checks less than it did: 1 test removed, 1 fewer assertion\n\n" };
     case "list_fonts": return ["Fira Code", "JetBrains Mono", "Iosevka"];
     case "open_review": await lag(450); mock.key = a.key; emit(a.key, m.files); return;
     case "send": {

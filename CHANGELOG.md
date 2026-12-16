@@ -1,0 +1,37 @@
+# Changelog
+
+All notable changes to WHY are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-16
+
+A new start: WHY is now a Go port of [lgtm](https://github.com/kunkka19xx/lgtm)'s review
+backend, with a Tauri desktop app on top. The earlier Rust/React WHY (0.1–0.3) is retired.
+
+### Added
+
+- `why __review`: the desktop app's backend. One repository's live diff over stdin/stdout,
+  one JSON object per line.
+- Comments on any line, carried across edits by a patience line map, a moved-block search and a
+  whitespace-insensitive search. A comment whose line is gone turns stale instead of moving.
+- Mark: "I have read this far". Rows that changed after the mark are flagged.
+- Submit: open comments become `.why/review-N.md`, and one line tells the agent where it is.
+- `why risk`: flags a deleted test, an added skip, or fewer assertions; exits 1 when a test was
+  certainly weakened (`--strict` also fails on fewer assertions).
+- Syntax colour for 200+ languages via chroma.
+- Desktop app: worktrees and pull requests side by side, file tree and search, unified or split
+  diff, light and dark.
+- New logo: a question mark made of code lines.
+
+### Fixed (compared with lgtm)
+
+- Paths with spaces no longer end in a stray tab.
+- A removed line starting with `-- ` is no longer read as a diff header.
+- A change made while the first diff runs is no longer missed.
+- An over-long input line is dropped instead of ending the session.
+
+[Unreleased]: https://github.com/namdang-fdp/why/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/namdang-fdp/why/commits/main

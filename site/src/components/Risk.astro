@@ -1,0 +1,73 @@
+---
+import Code from "./Code.astro";
+
+// Full class names on purpose: Tailwind only keeps classes it can see written out.
+const signals = [
+  {
+    name: "test removed",
+    tone: "text-ev-unknown border-ev-unknown",
+    body: "A test declaration disappeared and did not come back elsewhere. A moved or renamed test nets to zero.",
+  },
+  {
+    name: "skip added",
+    tone: "text-ev-unknown border-ev-unknown",
+    body: "A test was switched off rather than deleted: t.Skip, it.skip, .only(, @Disabled, #[ignore] and their kin.",
+  },
+  {
+    name: "fewer assertions",
+    tone: "text-ev-declared border-ev-declared",
+    body: "The file asserts less than it did. Shown, but only a failure with --strict: merging two checks into one looks the same.",
+  },
+  {
+    name: "nothing weakened",
+    tone: "text-ev-observed border-ev-observed",
+    body: "The tests check as much as they did. Exit code 0.",
+  },
+] as const;
+const report = ` internal/risk/risk_test.go  1 test removed, 1 fewer assertion
+   60  - func TestQuotedVocabularyIsData(t *testing.T) {
+
+ 1 file checks less than it did: 1 test removed, 1 fewer assertion`;
+---
+
+<section
+  id="risk"
+  class="mx-auto max-w-5xl px-4 py-20 sm:px-6 md:py-28"
+  aria-labelledby="risk-title"
+>
+  <div class="max-w-2xl">
+    <h2
+      id="risk-title"
+      data-reveal
+      class="font-display text-4xl leading-tight tracking-tight sm:text-5xl"
+    >
+      Did the agent quietly <em class="text-accent">weaken a test</em>?
+    </h2>
+    <p data-reveal class="text-muted mt-6 text-lg leading-relaxed">
+      It is the change with the worst consequences and the easiest to skim past: a deleted test or
+      an added skip turns a red build green while looking like cleanup.{" "}
+      <code class="font-mono">why risk</code> compares both sides of the diff and says so. The app
+      shows the same warning on the file.
+    </p>
+  </div>
+  <dl class="mt-12 grid gap-5 sm:grid-cols-2">
+    {signals.map((signal) => (
+      <div data-reveal class="border-line bg-surface rounded-3xl border p-7">
+        <dt>
+          <span class={`rounded-full border px-3 py-1 font-mono text-sm ${signal.tone}`}>
+            {signal.name}
+          </span>
+        </dt>
+        <dd class="text-muted mt-4 leading-relaxed">{signal.body}</dd>
+      </div>
+    ))}
+  </dl>
+  <div data-reveal class="mt-10 max-w-3xl space-y-3">
+    <Code label="why risk output" code={`$ why risk\n\n${report}`} />
+    <p class="text-muted leading-relaxed">
+      It exits 1 when a test was certainly weakened, so CI can ask the same question. It matches
+      what tests look like in Go, JavaScript, TypeScript, Python, Rust, Java, C, C++, C#, Swift,
+      Lua, Zig and shell, and would rather miss a case than cry wolf.
+    </p>
+  </div>
+</section>

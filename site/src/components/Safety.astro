@@ -1,0 +1,65 @@
+---
+import { links } from "../data/links";
+
+const claims = [
+  {
+    title: "It reads, you decide",
+    body: "WHY never commits, checks out, resets or stages. It writes only its own .why/ folder in a repository, and that folder ignores itself in git.",
+  },
+  {
+    title: "Local only",
+    body: "No telemetry and no network requests of its own. The app calls the GitHub CLI only when you open pull requests.",
+  },
+  {
+    title: "Nothing installed into your agents",
+    body: "No hooks, no plugins, no edits to Claude Code, Codex or any other agent's config. The agent learns about your review only from the line you send it.",
+  },
+  {
+    title: "It never gets in the agent's way",
+    body: "WHY watches the working tree with read-only git calls that take no locks, so an agent can keep writing while you read.",
+  },
+  {
+    title: "Wrong is worse than stale",
+    body: "A comment whose line has gone is marked stale and kept, never silently moved to a line that merely looks similar.",
+  },
+  {
+    title: "Small and inspectable",
+    body: "The backend is a few thousand lines of Go with tests for every part, and the protocol between it and the window is plain JSON lines you can read.",
+  },
+] as const;
+---
+
+<section
+  id="safety"
+  class="mx-auto max-w-5xl px-4 py-20 sm:px-6 md:py-28"
+  aria-labelledby="safety-title"
+>
+  <div class="max-w-2xl">
+    <h2
+      id="safety-title"
+      data-reveal
+      class="font-display text-4xl leading-tight tracking-tight sm:text-5xl"
+    >
+      Safe to run next to your <em class="text-accent">agents</em>
+    </h2>
+    <p data-reveal class="text-muted mt-6 text-lg leading-relaxed">
+      WHY reads repositories that agents are changing right now, so it is built never to disturb
+      them.
+    </p>
+  </div>
+  <ul class="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+    {claims.map((claim) => (
+      <li data-reveal class="border-line border-t pt-5">
+        <h3 class="text-lg">{claim.title}</h3>
+        <p class="text-muted mt-2 leading-relaxed">{claim.body}</p>
+      </li>
+    ))}
+  </ul>
+  <p data-reveal class="mt-12 max-w-2xl leading-relaxed">
+    It is early software and has had no external security review. The{" "}
+    <a href={links.security} class="text-accent underline underline-offset-4">
+      security policy
+    </a>{" "}
+    says what it touches and how to report a problem.
+  </p>
+</section>

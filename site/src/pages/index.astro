@@ -1,0 +1,31 @@
+---
+import Features from "../components/Features.astro";
+import Footer from "../components/Footer.astro";
+import Header from "../components/Header.astro";
+import Hero from "../components/Hero.astro";
+import Install from "../components/Install.astro";
+import Problem from "../components/Problem.astro";
+import ProductShot from "../components/ProductShot.astro";
+import Risk from "../components/Risk.astro";
+import Roadmap from "../components/Roadmap.astro";
+import Safety from "../components/Safety.astro";
+import Base from "../layouts/Base.astro";
+
+const description =
+  "WHY is a desktop app for reviewing code your coding agent wrote: a live diff of every worktree, comments that stay on their line while the agent keeps editing, and one review file handed back to the agent. Early, Linux, built from source.";
+---
+
+<Base title="WHY: read the diff, then ask why" description={description}>
+  <Header />
+  <main id="main">
+    <Hero />
+    <ProductShot alt="The WHY window on demo data: worktrees and pull requests on the left, the changed files of the main worktree with a warning on a test file, and a diff of internal/risk/risk.go in which a reviewer's comment sits under the line it is about." />
+    <Problem />
+    <Features />
+    <Risk />
+    <Safety />
+    <Roadmap />
+    <Install />
+  </main>
+  <Footer />
+</Base>
