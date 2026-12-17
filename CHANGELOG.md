@@ -6,6 +6,18 @@ All notable changes to WHY are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Open settings and file search from the toolbar. Copy a line reference or mark a file viewed
+  from the file header.
+
+- Refresh pull requests, worktrees and the open PR's head: `R`, a titlebar button, or bringing
+  the window back. A PR with new commits reopens at its new head.
+
+### Fixed
+
+- A pull, commit or reset on a clean tree now refreshes the diff: the status signature includes `HEAD`.
+
 ## [0.1.0] - 2026-12-16
 
 A new start: WHY is now a Go port of [lgtm](https://github.com/kunkka19xx/lgtm)'s review

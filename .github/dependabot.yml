@@ -16,9 +16,9 @@ updates:
       cargo-minor-patch:
         update-types: [minor, patch]
 
-  # pnpm: dependabot reads site/pnpm-lock.yaml under the npm ecosystem.
+  # pnpm: dependabot reads the site and desktop lockfiles under the npm ecosystem.
   - package-ecosystem: npm
-    directory: /site
+    directories: [/site, /gui]
     schedule:
       interval: weekly
     groups:

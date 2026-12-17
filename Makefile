@@ -10,9 +10,9 @@ test:
 	go vet ./...
 	go test -race ./...
 
-# The page's pure helpers, with node's own runner: no package.json, no dependencies.
+# Node 24 runs the UI helper and row mapping tests directly.
 test-js:
-	node --test gui/test/state.test.js
+	node --test gui/test/*.test.js
 
 gui: build
 	$(MAKE) -C gui install

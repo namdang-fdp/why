@@ -51,6 +51,16 @@ jobs:
       attestations: write
     steps:
       - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: gui/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: gui/pnpm-lock.yaml
+      - run: pnpm --dir gui install --frozen-lockfile
+        working-directory: .
       - name: Tauri system libraries
         run: |
           sudo apt-get update

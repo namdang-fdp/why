@@ -1,6 +1,12 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+#root { height: 100%; }
+.tr,.trow {text-align:left;width:100%}
+.fact {display:flex;gap:12px;padding:4px 14px;overflow-wrap:anywhere}
+.fact span {color:var(--ink-muted);min-width:72px}
 /* WHY GUI. Design tokens, dark and light (from the lgtm design system). */
-@font-face { font-family: "Inter"; src: url("fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("/fonts/inter-latin-wght-normal.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("/fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
 
 :root {
   color-scheme: dark;
@@ -310,3 +316,10 @@ html[data-icons="off"] .trow img, html[data-icons="off"] #fhead img, html[data-i
 .crow .nm { font: 13px/20px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .crow .mt { font: 12px var(--mono); color: var(--ink-muted); }
 .crow .cp { grid-column: 2 / 4; font: 11px/16px var(--mono); color: var(--ink-faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#fhead .c {white-space:nowrap;margin-right:auto}
+#fhead .ib[aria-pressed="true"] {color:var(--accent)}
+#fhead .ib {flex-shrink:0}
+#fhead .p {text-align:left}
+#titlebar .ib span {display:grid;place-items:center}
+#overlay .pop.clean {padding-bottom:12px}
+#overlay .empty {padding:8px 20px}

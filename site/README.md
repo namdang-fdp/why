@@ -5,7 +5,7 @@ https://why.dorriss.com. It is a standalone project with its own `package.json` 
 Go app does not depend on it.
 
 The hero image is the app's browser preview (`gui/ui` replaying `gui/ui/fixtures/mock.json`). To
-retake it, serve `gui/ui` on port 4790 (`python3 -m http.server 4790 --bind 127.0.0.1`) and run
+retake it, run `pnpm --dir ../gui dev --port 4790` from `site/` and run
 `node scripts/shot.mjs internal/risk/risk.go`.
 
 ## Run
