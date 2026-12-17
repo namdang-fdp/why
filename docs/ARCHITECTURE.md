@@ -8,7 +8,7 @@ core is documented separately in [PROTOCOL.md](PROTOCOL.md).
 
 ```mermaid
 flowchart LR
-  UI["Page: gui/ui (JS)"]
+  UI["Page: gui/src (React)"]
   App["App: Tauri, main.rs (Rust)"]
   Core["why-core __review (Go)"]
   Risk["why-core risk (Go)"]
@@ -31,8 +31,8 @@ flowchart LR
   App --> Clip
 ```
 
-- **The page** (`gui/ui`) draws everything and owns no process. It reaches the outside only
-  through [`backend.js`](../gui/ui/backend.js): `call` invokes a Tauri command, and `onWire`
+- **The page** (`gui/src`) draws everything and owns no process. It reaches the outside only
+  through [the typed client](../gui/src/bridge/client.ts): `call` invokes a Tauri command, and `onWire`
   receives the core's lines. Opened in a plain browser, the page replays
   `gui/ui/fixtures/mock.json` instead.
 - **The app** ([`main.rs`](../gui/src-tauri/src/main.rs)) starts one `why-core __review` child for
@@ -222,35 +222,30 @@ Every command, grouped by side effect:
 | **Network through `gh`, posts to GitHub** | [`finish_pr`](../gui/src-tauri/src/main.rs#L403) (posts a review), [`reply_thread`](../gui/src-tauri/src/main.rs#L561) (replies to a thread at once) |
 | **Network through `git fetch`** | [`pr_refs`](../gui/src-tauri/src/main.rs#L386): fetches `pull/N/head` and the base when they are missing, then returns the merge-base and head. It writes objects into the repository but runs no `gh` |
 
-## The page: `gui/ui`
+## The React page
 
-- [`state.js`](../gui/ui/state.js): the one state object [`S`](../gui/ui/state.js#L9). `S.saved`
-  is what is persisted. It also holds settings defaults, the overlay, toasts, and the fuzzy
-  matcher. [`persist`](../gui/ui/state.js#L30) writes `S.saved` plus settings and UI state
-  through `save_state`.
-- [`backend.js`](../gui/ui/backend.js): [`call`](../gui/ui/backend.js#L68),
-  [`send`](../gui/ui/backend.js#L69) and [`onWire`](../gui/ui/backend.js#L6). Outside Tauri, a mock
-  replays `fixtures/mock.json`.
-- [`app.js`](../gui/ui/app.js): the wire handler [`onWire`](../gui/ui/app.js#L16), opening repos,
-  worktrees and PRs, rendering ([`renderDiff`](../gui/ui/app.js#L518)), comments, the keymap
-  ([`onKey`](../gui/ui/app.js#L801)), and boot ([`init`](../gui/ui/app.js#L859)).
-- [`dialogs.js`](../gui/ui/dialogs.js): the start screen, the palette (files, grep, worktrees,
-  projects), cleanup, settings, help, and the [finish-review form](../gui/ui/dialogs.js#L279).
+- [main.tsx](../gui/src/main.tsx) restores settings and subscribes to wire events before opening a path.
+- [store.ts](../gui/src/store.ts) holds shared Zustand state. The picker, palette and forms own local input.
+- [workspace](../gui/src/workspace) selects repositories, worktrees and pull requests.
+- [review](../gui/src/review) handles incoming events, diff rows, comments and navigation.
+- [keyboard.ts](../gui/src/keyboard.ts) maps keys to actions. [Dialogs](../gui/src/dialogs) include
+  settings, search, worktree cleanup and PR submission.
+- Vite copies icons, fonts and preview fixtures from `gui/ui` to `gui/dist`.
 
 ## Key flows
 
 ### Open a repository
 
-1. At boot, [`init`](../gui/ui/app.js#L859) calls `startup`, which returns the saved state and an
-   optional path argument. With a path, it calls [`openPath`](../gui/ui/app.js#L90). Without one,
+1. At boot, [`init`](../gui/src/main.tsx) calls `startup`, which returns the saved state and an
+   optional path argument. With a path, it calls [`openPath`](../gui/src/workspace/actions.ts). Without one,
    it shows the start screen.
 2. `repo_of(path)` returns the main worktree and the worktree the path is in.
-   [`openRepo`](../gui/ui/app.js#L96) calls `list_worktrees`. That returns every worktree with its
+   [`openRepo`](../gui/src/workspace/actions.ts) calls `list_worktrees`. That returns every worktree with its
    commits ahead of `main`/`master` and its count of dirty files.
-3. [`selectWorktree`](../gui/ui/app.js#L121) asks `fork_point` (the merge-base with the base
+3. [`selectWorktree`](../gui/src/workspace/actions.ts) asks `fork_point` (the merge-base with the base
    branch). On a branch with its own work, the default scope is `branch` (base = fork point).
    Otherwise it is `uncommitted` (base = `HEAD`). `F4` switches scope.
-4. [`startReview`](../gui/ui/app.js#L112) calls `open_review(cwd, key, base, target)`. The app
+4. [`startReview`](../gui/src/workspace/actions.ts) calls `open_review(cwd, key, base, target)`. The app
    kills the previous child and spawns `why-core __review why-gui` in `cwd`, with
    `WHY_REVIEW_BASE` set when there is a base. A reader thread checks the hello and then emits
    each line as a `wire` event tagged with `key`.
@@ -336,15 +331,15 @@ should end on, and `internal/comments` tests run them.
 
 ### Reviewing a pull request from the app
 
-1. [`openPr`](../gui/ui/app.js#L203) calls `pr_refs`, which fetches what is missing and returns
+1. [`openPr`](../gui/src/workspace/actions.ts) calls `pr_refs`, which fetches what is missing and returns
    `{base: merge-base, target: head}`. It then starts a review in the main worktree with both
    set, so the core diffs two trees and does not poll.
-2. Comments on a PR never reach the core. They are drafts in `S.saved.drafts`, keyed by repo, PR
+2. Comments on a PR never reach the core. They are drafts in `saved.drafts`, keyed by repo, PR
    number and head commit, and saved in the app's state file
-   ([`sendComment`](../gui/ui/app.js#L651)).
+   ([`sendComment`](../gui/src/review/actions.ts)).
 3. `pr_threads` loads the existing GitHub threads. `Space r` replies to one, and
    [`reply_thread`](../gui/src-tauri/src/main.rs#L561) posts the reply immediately.
-4. `Ctrl-s` opens the [finish form](../gui/ui/dialogs.js#L279), where you choose Comment, Approve
+4. `Ctrl-s` opens the [finish form](../gui/src/dialogs/Dialogs.tsx), where you choose Comment, Approve
    or Request changes and write a summary. [`finish_pr`](../gui/src-tauri/src/main.rs#L403) posts
    one review with every draft as an inline comment. If GitHub refuses (a line outside the diff
    fails the whole review), it posts again with the drafts appended to the body. On success, the
@@ -397,5 +392,5 @@ Read in this order. After each step, you should be able to answer its question.
 7. **`cmd/why`**: how does `__review` learn its base and target?
 8. **`gui/src-tauri/src/main.rs`**: which commands can change something outside the machine, and
    which one can delete something?
-9. **`gui/ui/state.js`, `backend.js`, `app.js`, `dialogs.js`**: where does a PR comment live
+9. **`gui/src/store.ts`, `review/files.ts`, `dialogs/Dialogs.tsx`**: where does a PR comment live
    before it is posted, and where does a worktree comment live?

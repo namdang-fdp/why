@@ -8,6 +8,9 @@ All notable changes to WHY are listed here. The format follows
 
 ### Added
 
+- Open settings and file search from the toolbar. Copy a line reference or mark a file viewed
+  from the file header.
+
 - Refresh pull requests, worktrees and the open PR's head: `R`, a titlebar button, or bringing
   the window back. A PR with new commits reopens at its new head.
 

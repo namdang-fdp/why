@@ -19,6 +19,7 @@ ROOT := $(abspath ..)
 .PHONY: install uninstall run build
 
 build:
+	pnpm build
 	$(MAKE) -C $(ROOT) build
 	cd src-tauri && cargo build --release
 
@@ -41,5 +42,6 @@ uninstall:
 	for n in $(SIZES); do rm -f $(SHARE)/icons/hicolor/$${n}x$${n}/apps/why.png; done
 
 run:
+	pnpm build
 	$(MAKE) -C $(ROOT) build
 	cd src-tauri && cargo run -- $(ROOT)

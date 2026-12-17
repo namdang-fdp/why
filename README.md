@@ -45,13 +45,14 @@ Every release file has a build provenance attestation. Check a download with
 
 ## Build
 
-Needs Go 1.25+, git, and for the app Rust + the
+Needs Go 1.25+, git, and for the app Node 24, pnpm, Rust + the
 [Tauri 2 prerequisites](https://v2.tauri.app/start/prerequisites/) and
 `rsvg-convert`.
 
 ```bash
 make            # bin/why
 make test       # go vet + go test -race
+pnpm --dir gui install --frozen-lockfile
 make gui        # build the app and install it under ~/.local
 ```
 

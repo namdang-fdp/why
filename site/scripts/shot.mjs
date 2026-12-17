@@ -1,5 +1,5 @@
 // Screenshots the app's browser preview (gui/ui replaying fixtures/mock.json) for the hero image.
-// Serve gui/ui first:  python3 -m http.server 4790 --bind 127.0.0.1  (from gui/ui)
+// From the repo root run pnpm --dir gui dev --port 4790
 // Then:                node scripts/shot.mjs [file to open]
 import { chromium } from "playwright-core";
 import { fileURLToPath } from "node:url";

@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// The pure helpers of gui/ui/state.js, under `node --test` (make test-js).
-// state.js reads browser globals when it loads, so stub them, then import it.
+// The pure helpers of gui/src/helpers.ts, under `node --test` (make test-js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-globalThis.window = {};
-globalThis.matchMedia = () => ({ matches: false, addEventListener() {} });
-const { esc, fuzzy, marked, home } = await import("../ui/state.js");
+const { esc, fuzzy, marked, home } = await import("../src/helpers.ts");
 
 test("esc escapes what HTML would read", () => {
   assert.equal(esc(`<a href="x">&</a>`), "&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;");

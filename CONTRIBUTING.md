@@ -46,7 +46,7 @@ The tests create throwaway repositories and commit to them, so git needs an iden
 
 ### Desktop app (`gui/`)
 
-A Tauri 2 shell (`gui/src-tauri`, Rust) around a plain HTML/JS page (`gui/ui`). On Linux it needs
+A Tauri 2 shell (`gui/src-tauri`, Rust) around a Vite, React and TypeScript frontend (`gui/src`). On Linux it needs
 the WebKitGTK libraries; on Debian or Ubuntu:
 
 ```bash
@@ -54,12 +54,13 @@ sudo apt-get install libwebkit2gtk-4.1-dev libxdo-dev libssl-dev libayatana-appi
 ```
 
 ```bash
+pnpm --dir gui install --frozen-lockfile  # Node 24 and pnpm
 make -C gui run                          # build bin/why and run the app from source on this repo
 cd gui/src-tauri && cargo test --locked  # the Rust tests
 make gui                                 # build and install under ~/.local
 ```
 
-`gui/ui/index.html` also opens in a plain browser (served from `gui/ui`), where it replays a
+`pnpm --dir gui dev` opens a Vite server for a browser preview. The preview replays a
 captured review from `gui/ui/fixtures/mock.json`. That is enough for most UI work.
 
 ### Site (`site/`)
