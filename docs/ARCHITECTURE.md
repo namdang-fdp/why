@@ -91,10 +91,10 @@ file.
   counts as binary. In a repository with no commit, it falls back to `--cached`.
 - [`DiffAt`](../internal/gitx/gitx.go#L93) diffs two trees.
 - [`Show`](../internal/gitx/gitx.go#L143) is `git show ref:path`.
-- [`StatusSignature`](../internal/gitx/gitx.go#L151) is a hash of
+- [`StatusSignature`](../internal/gitx/gitx.go#L152) is a hash of
   `git status --porcelain=v1 -z --branch --untracked-files=all`, plus the size and mtime of every
-  path it lists. Editing a file that is already modified changes the signature even though the
-  status line stays the same.
+  path it lists, plus `HEAD`. Editing a file that is already modified changes the signature even though the
+  status line stays the same, and so does a pull or reset on a clean tree.
 
 **Does not** cache anything or watch the file system. Each call runs git again.
 
@@ -232,8 +232,8 @@ Every command, grouped by side effect:
   [`send`](../gui/ui/backend.js#L69) and [`onWire`](../gui/ui/backend.js#L6). Outside Tauri, a mock
   replays `fixtures/mock.json`.
 - [`app.js`](../gui/ui/app.js): the wire handler [`onWire`](../gui/ui/app.js#L16), opening repos,
-  worktrees and PRs, rendering ([`renderDiff`](../gui/ui/app.js#L500)), comments, the keymap
-  ([`onKey`](../gui/ui/app.js#L783)), and boot ([`init`](../gui/ui/app.js#L839)).
+  worktrees and PRs, rendering ([`renderDiff`](../gui/ui/app.js#L518)), comments, the keymap
+  ([`onKey`](../gui/ui/app.js#L801)), and boot ([`init`](../gui/ui/app.js#L859)).
 - [`dialogs.js`](../gui/ui/dialogs.js): the start screen, the palette (files, grep, worktrees,
   projects), cleanup, settings, help, and the [finish-review form](../gui/ui/dialogs.js#L279).
 
@@ -241,7 +241,7 @@ Every command, grouped by side effect:
 
 ### Open a repository
 
-1. At boot, [`init`](../gui/ui/app.js#L839) calls `startup`, which returns the saved state and an
+1. At boot, [`init`](../gui/ui/app.js#L859) calls `startup`, which returns the saved state and an
    optional path argument. With a path, it calls [`openPath`](../gui/ui/app.js#L90). Without one,
    it shows the start screen.
 2. `repo_of(path)` returns the main worktree and the worktree the path is in.
@@ -278,6 +278,14 @@ What is cached: file texts per generation, and syntax runs by content hash for o
 generation (`internal/review`). Diffs and status are never cached; each tick runs
 `git status`, and each refresh runs `git diff` and `git ls-files --others`. There is no
 file-system watcher.
+
+### Refresh what the core does not watch
+
+The core polls only the tree on screen. Pull requests, other worktrees and a pushed PR head are
+refreshed by the page's `refreshAll`: on `R`, the titlebar button, and when the window gets focus
+again (at most every 10 s). It reruns `list_worktrees`, `stale_worktrees` and `list_prs`. If the
+PR on screen has a new head, it reopens it there, unless there are drafts, which are keyed to
+the old head: then it only says so.
 
 ### Comment anchoring
 
@@ -328,12 +336,12 @@ should end on, and `internal/comments` tests run them.
 
 ### Reviewing a pull request from the app
 
-1. [`openPr`](../gui/ui/app.js#L185) calls `pr_refs`, which fetches what is missing and returns
+1. [`openPr`](../gui/ui/app.js#L203) calls `pr_refs`, which fetches what is missing and returns
    `{base: merge-base, target: head}`. It then starts a review in the main worktree with both
    set, so the core diffs two trees and does not poll.
 2. Comments on a PR never reach the core. They are drafts in `S.saved.drafts`, keyed by repo, PR
    number and head commit, and saved in the app's state file
-   ([`sendComment`](../gui/ui/app.js#L633)).
+   ([`sendComment`](../gui/ui/app.js#L651)).
 3. `pr_threads` loads the existing GitHub threads. `Space r` replies to one, and
    [`reply_thread`](../gui/src-tauri/src/main.rs#L561) posts the reply immediately.
 4. `Ctrl-s` opens the [finish form](../gui/ui/dialogs.js#L279), where you choose Comment, Approve

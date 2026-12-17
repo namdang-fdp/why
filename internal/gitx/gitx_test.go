@@ -127,3 +127,15 @@ func TestStatusSignatureChangesOnEdit(t *testing.T) {
 		t.Fatal("signature did not change on a same-size edit")
 	}
 }
+
+func TestStatusSignatureChangesOnCleanCommit(t *testing.T) {
+	dir := testrepo.New(t)
+	testrepo.Write(t, dir, "a.txt", "a\n")
+	testrepo.Commit(t, dir)
+	s1, _ := StatusSignature(dir)
+	testrepo.Git(t, dir, "commit", "--allow-empty", "-m", "moved")
+	s2, _ := StatusSignature(dir)
+	if s1 == s2 {
+		t.Fatal("signature did not change when HEAD moved on a clean tree")
+	}
+}

@@ -154,6 +154,24 @@ async function refreshWorktrees() {
   loadStale();
 }
 
+// The core polls only the tree on screen: pull requests, other worktrees and
+// a pushed PR head come from here, on R, the button, or the window coming back.
+let lastAll = 0;
+async function refreshAll(loud) {
+  if (S.screen !== "review" || !S.repo || (!loud && Date.now() - lastAll < 10000)) return;
+  lastAll = Date.now();
+  const r = S.review;
+  await Promise.all([refreshWorktrees(), loadPrs()]);
+  const p = r?.kind === "pr" && r === S.review ? S.prs.find((x) => x.number === r.pr.number) : null;
+  if (p && p.headRefOid !== r.pr.headRefOid) {
+    // Drafts are keyed to the head they were written on: keep that head on screen.
+    if (drafts().length) return toast(`#${p.number} has new commits; finish your review to see them`);
+    toast(`#${p.number} has new commits`);
+    return openPr(p, true);
+  }
+  if (loud) toast("Refreshed");
+}
+
 async function loadThreads() {
   const r = S.review;
   if (r?.kind !== "pr") return;
@@ -182,8 +200,8 @@ async function loadRisk() {
   renderTree(); renderStatus();
 }
 
-async function openPr(p) {
-  if (S.review?.key === "pr:" + p.number) return;
+async function openPr(p, again) {
+  if (!again && S.review?.key === "pr:" + p.number) return;
   S.review = { kind: "pr", key: "pr:" + p.number, cwd: S.repo, pr: p, base: null, target: null };
   resetReview(); S.loading = true; renderAll();
   try {
@@ -739,7 +757,7 @@ const GLOBAL = {
   "F4": () => S.review?.fork && setScope(S.review.scope === "branch" ? "uncommitted" : "branch"),
   "Tab": () => document.body.classList.toggle("zen"),
   "␣F": () => { S.treeMode = S.treeMode === "all" ? "changed" : "all"; persist(); renderTree(); },
-  "C-s": submitReview,
+  "C-s": submitReview, "R": () => refreshAll(true),
   "/": () => { S.search = { q: "" }; S.pending = ""; renderStatus(); },
 };
 const DIFF = {
@@ -796,6 +814,7 @@ function onKey(e) {
 }
 addEventListener("keydown", (e) => { if (e.key === "Escape" && S.overlay) { closeOverlay(); e.preventDefault(); e.stopPropagation(); } }, true);
 addEventListener("keydown", onKey);
+addEventListener("focus", () => refreshAll(false));
 addEventListener("input", (e) => { if (e.target.id === "compose") S.draft = e.target.value; });
 
 addEventListener("keydown", (e) => {
@@ -810,7 +829,7 @@ addEventListener("keydown", (e) => {
 
 // ---------- mouse ----------
 addEventListener("click", (e) => {
-  const t = e.target.closest("[data-view],[data-tm],[data-scope],[data-w],[data-p],[data-tk],[data-close],[data-sec],#btn-sb,#btn-tr,#finish,#repo,#shelp");
+  const t = e.target.closest("[data-view],[data-tm],[data-scope],[data-w],[data-p],[data-tk],[data-close],[data-sec],#btn-sb,#btn-tr,#btn-rf,#finish,#repo,#shelp");
   if (!t) return;
   const d = t.dataset;
   if (d.view) setLayout(d.view);
@@ -825,6 +844,7 @@ addEventListener("click", (e) => {
   }
   else if (t.id === "btn-sb") togglePane("sidebar");
   else if (t.id === "btn-tr") togglePane("tree");
+  else if (t.id === "btn-rf") refreshAll(true);
   else if (t.id === "finish") openFinish();
   else if (t.id === "repo") openProjects();
   else if (t.id === "shelp") openHelp();

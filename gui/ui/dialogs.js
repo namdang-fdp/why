@@ -269,7 +269,7 @@ const HELP = [
   ["Panes", [["␣e", "file tree"], ["␣o", "code"], ["␣b", "sidebar"], ["F2", "worktrees"], ["F4", "scope"]]],
   ["Review", [["␣c", "comment"], ["␣dc", "delete comment"], ["m M", "mark, drop"], ["v", "viewed"], ["␣r", "reply"], ["⌃s", "write or finish"]]],
   ["Share", [["␣y", "copy reference"], ["␣Y", "copy review"], ["gf", "open in editor"], ["␣dw", "clean worktrees"]]],
-  ["View", [["|", "split"], ["tab", "zen"], ["␣,", "settings"], ["?", "keys"]]],
+  ["View", [["R", "refresh"], ["|", "split"], ["tab", "zen"], ["␣,", "settings"], ["?", "keys"]]],
 ];
 export function openHelp() {
   showOverlay(`<div class="scrim" data-close><div class="pop" role="dialog" aria-label="Keys"><div class="help">${HELP.map(([h, rows]) => `<div><h3>${h}</h3>${rows.map(([k, d]) => `<div><span>${d}</span><kbd>${k}</kbd></div>`).join("")}</div>`).join("")}</div></div></div>`);

@@ -147,7 +147,8 @@ func Show(dir, ref, path string) ([]byte, bool) {
 
 // StatusSignature changes whenever a file the review could show changes: the
 // porcelain status, plus size and mtime of every path in it, because an edit
-// to an already-modified file leaves the status line as it was.
+// to an already-modified file leaves the status line as it was, plus HEAD,
+// because a pull or reset on a clean tree leaves the status as it was too.
 func StatusSignature(dir string) (string, error) {
 	out, err := Run(dir, "status", "--porcelain=v1", "-z", "--branch", "--untracked-files=all")
 	if err != nil {
@@ -155,6 +156,8 @@ func StatusSignature(dir string) (string, error) {
 	}
 	h := fnv.New64a()
 	h.Write(out)
+	head, _ := Run(dir, "rev-parse", "-q", "--verify", "HEAD") // empty while HEAD is unborn
+	h.Write(head)
 	for _, entry := range strings.Split(string(out), "\x00") {
 		if len(entry) < 4 || entry[2] != ' ' {
 			continue // the branch line, or the old name after a rename
