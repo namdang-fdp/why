@@ -4,7 +4,7 @@ This is the wire format between the desktop app (`gui/src-tauri/src/main.rs`) an
 backend, `why-core __review` (`cmd/why` → `internal/reviewer`). The message types live in
 [`internal/wire/wire.go`](../internal/wire/wire.go). Who sends what lives in
 [`internal/reviewer/reviewer.go`](../internal/reviewer/reviewer.go) and
-[`gui/src/review/events.ts`](../gui/src/review/events.ts).
+[`gui/src/features/review/events.ts`](../gui/src/features/review/events.ts).
 
 > [!WARNING]
 > This protocol is not stable. WHY is 0.x, and the protocol may change between minor versions.
@@ -44,7 +44,7 @@ backend, `why-core __review` (`cmd/why` → `internal/reviewer`). The message ty
 
 In the app, each line the child writes becomes a Tauri `wire` event `{key, line}`. `key` names the
 review the child belongs to, so the page drops lines from a child it has moved away from
-([`onWire`](../gui/src/review/events.ts)). The page sends lines back through the `send` command.
+([`onWire`](../gui/src/features/review/events.ts)). The page sends lines back through the `send` command.
 
 ## Handshake
 

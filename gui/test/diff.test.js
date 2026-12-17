@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pairRows } from "../src/review/pairRows.ts";
+import { pairRows } from "../src/features/review/pairRows.ts";
 
 const view = {
   lines: ["context", "del", "del", "add", "add", "context"].map((kind) => ({

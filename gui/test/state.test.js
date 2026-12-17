@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 //
-// The pure helpers of gui/src/helpers.ts, under `node --test` (make test-js).
+// The pure helpers of gui/src/lib/helpers.ts, under `node --test` (make test-js).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
-const { esc, fuzzy, marked, home } = await import("../src/helpers.ts");
+const { esc, fuzzy, marked, home } = await import("../src/lib/helpers.ts");
 
 test("esc escapes what HTML would read", () => {
   assert.equal(esc(`<a href="x">&</a>`), "&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;");

@@ -1,8 +1,7 @@
 // Adapted from shadcn/ui Button. The existing WHY theme supplies colors and metrics.
-import { Slot } from "@radix-ui/react-slot";
+import { Slot } from "radix-ui";
 import { cva, type VariantProps } from "class-variance-authority";
-import { clsx } from "clsx";
-import { twMerge } from "tailwind-merge";
+import { cn } from "@/lib/utils";
 import type { ComponentProps } from "react";
 const buttonVariants = cva(
   "shrink-0 whitespace-nowrap disabled:pointer-events-none disabled:opacity-50",
@@ -19,12 +18,12 @@ export function Button({
   ...props
 }: ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & { asChild?: boolean }) {
-  const Component = asChild ? Slot : "button";
+  const Component = asChild ? Slot.Root : "button";
   return (
     <Component
       type={type}
       data-slot="button"
-      className={twMerge(clsx(buttonVariants({ variant }), className))}
+      className={cn(buttonVariants({ variant }), className)}
       {...props}
     />
   );
