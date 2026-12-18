@@ -14,6 +14,10 @@ All notable changes to WHY are listed here. The format follows
 - Refresh pull requests, worktrees and the open PR's head: `R`, a titlebar button, or bringing
   the window back. A PR with new commits reopens at its new head.
 
+### Changed
+
+- Keep keyboard focus inside open dialogs and support arrow keys in segmented controls.
+
 ### Fixed
 
 - A pull, commit or reset on a clean tree now refreshes the diff: the status signature includes `HEAD`.

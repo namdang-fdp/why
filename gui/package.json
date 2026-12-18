@@ -10,14 +10,15 @@
     "test": "node --test test/*.test.js"
   },
   "dependencies": {
-    "@radix-ui/react-slot": "^1.5.3",
     "@tauri-apps/api": "^2.13.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.94.0",
     "motion": "^15.0.3",
+    "radix-ui": "^1.9.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "sonner": "^2.0.8",
     "tailwind-merge": "^3.7.3",
     "zustand": "^5.1.0"
   },

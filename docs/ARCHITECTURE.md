@@ -224,28 +224,30 @@ Every command, grouped by side effect:
 
 ## The React page
 
-- [main.tsx](../gui/src/main.tsx) restores settings and subscribes to wire events before opening a path.
-- [store.ts](../gui/src/store.ts) holds shared Zustand state. The picker, palette and forms own local input.
-- [workspace](../gui/src/workspace) selects repositories, worktrees and pull requests.
-- [review](../gui/src/review) handles incoming events, diff rows, comments and navigation.
-- [keyboard.ts](../gui/src/keyboard.ts) maps keys to actions. [Dialogs](../gui/src/dialogs) include
+- [main.tsx](../gui/src/main.tsx) mounts [App](../gui/src/app/App.tsx) after [bootstrap](../gui/src/app/bootstrap.ts) restores settings and subscribes to wire events before opening a path.
+- [store.ts](../gui/src/app/store.ts) holds shared Zustand state. The picker, palette and forms own local input.
+- [workspace](../gui/src/features/workspace) selects repositories, worktrees and pull requests.
+- [review](../gui/src/features/review) handles incoming events, diff rows, comments and navigation.
+- [shortcuts.ts](../gui/src/app/shortcuts.ts) maps keys to actions. [Dialogs](../gui/src/app/Dialogs.tsx) include
   settings, search, worktree cleanup and PR submission.
+- [Settings](../gui/src/features/settings) owns preferences and [palette](../gui/src/features/palette) owns search.
+- [Shared UI](../gui/src/components/ui) contains shadcn components styled with WHY theme tokens.
 - Vite copies icons, fonts and preview fixtures from `gui/ui` to `gui/dist`.
 
 ## Key flows
 
 ### Open a repository
 
-1. At boot, [`init`](../gui/src/main.tsx) calls `startup`, which returns the saved state and an
-   optional path argument. With a path, it calls [`openPath`](../gui/src/workspace/actions.ts). Without one,
+1. At boot, [`bootstrap`](../gui/src/app/bootstrap.ts) calls `startup`, which returns the saved state and an
+   optional path argument. With a path, it calls [`openPath`](../gui/src/features/workspace/actions.ts). Without one,
    it shows the start screen.
 2. `repo_of(path)` returns the main worktree and the worktree the path is in.
-   [`openRepo`](../gui/src/workspace/actions.ts) calls `list_worktrees`. That returns every worktree with its
+   [`openRepo`](../gui/src/features/workspace/actions.ts) calls `list_worktrees`. That returns every worktree with its
    commits ahead of `main`/`master` and its count of dirty files.
-3. [`selectWorktree`](../gui/src/workspace/actions.ts) asks `fork_point` (the merge-base with the base
+3. [`selectWorktree`](../gui/src/features/workspace/actions.ts) asks `fork_point` (the merge-base with the base
    branch). On a branch with its own work, the default scope is `branch` (base = fork point).
    Otherwise it is `uncommitted` (base = `HEAD`). `F4` switches scope.
-4. [`startReview`](../gui/src/workspace/actions.ts) calls `open_review(cwd, key, base, target)`. The app
+4. [`startReview`](../gui/src/features/workspace/actions.ts) calls `open_review(cwd, key, base, target)`. The app
    kills the previous child and spawns `why-core __review why-gui` in `cwd`, with
    `WHY_REVIEW_BASE` set when there is a base. A reader thread checks the hello and then emits
    each line as a `wire` event tagged with `key`.
@@ -331,15 +333,15 @@ should end on, and `internal/comments` tests run them.
 
 ### Reviewing a pull request from the app
 
-1. [`openPr`](../gui/src/workspace/actions.ts) calls `pr_refs`, which fetches what is missing and returns
+1. [`openPr`](../gui/src/features/workspace/actions.ts) calls `pr_refs`, which fetches what is missing and returns
    `{base: merge-base, target: head}`. It then starts a review in the main worktree with both
    set, so the core diffs two trees and does not poll.
 2. Comments on a PR never reach the core. They are drafts in `saved.drafts`, keyed by repo, PR
    number and head commit, and saved in the app's state file
-   ([`sendComment`](../gui/src/review/actions.ts)).
+   ([`sendComment`](../gui/src/features/review/actions.ts)).
 3. `pr_threads` loads the existing GitHub threads. `Space r` replies to one, and
    [`reply_thread`](../gui/src-tauri/src/main.rs#L561) posts the reply immediately.
-4. `Ctrl-s` opens the [finish form](../gui/src/dialogs/Dialogs.tsx), where you choose Comment, Approve
+4. `Ctrl-s` opens the [finish form](../gui/src/features/review/Finish.tsx), where you choose Comment, Approve
    or Request changes and write a summary. [`finish_pr`](../gui/src-tauri/src/main.rs#L403) posts
    one review with every draft as an inline comment. If GitHub refuses (a line outside the diff
    fails the whole review), it posts again with the drafts appended to the body. On success, the
@@ -392,5 +394,5 @@ Read in this order. After each step, you should be able to answer its question.
 7. **`cmd/why`**: how does `__review` learn its base and target?
 8. **`gui/src-tauri/src/main.rs`**: which commands can change something outside the machine, and
    which one can delete something?
-9. **`gui/src/store.ts`, `review/files.ts`, `dialogs/Dialogs.tsx`**: where does a PR comment live
+9. **`gui/src/app/store.ts`, `features/review/files.ts`, `features/review/Finish.tsx`**: where does a PR comment live
    before it is posted, and where does a worktree comment live?

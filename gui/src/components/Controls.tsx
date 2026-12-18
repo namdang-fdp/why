@@ -1,12 +1,17 @@
-import { motion, AnimatePresence } from "motion/react";
+import { ToggleGroup, ToggleGroupItem } from "./ui/toggle-group";
+import { Tooltip, TooltipTrigger, TooltipContent } from "./ui/tooltip";
+import * as m from "motion/react-m";
+import { AnimatePresence } from "motion/react";
 import type { CSSProperties, ReactNode } from "react";
 import { Button } from "./ui/button";
 export function Segment({
+  label,
   value,
   options,
   onChange,
   id,
 }: {
+  label: string;
   value: string;
   options: Record<string, string>;
   onChange: (v: string) => void;
@@ -14,7 +19,13 @@ export function Segment({
 }) {
   const keys = Object.keys(options);
   return (
-    <div
+    <ToggleGroup
+      aria-label={label}
+      type="single"
+      value={value}
+      onValueChange={(v) => {
+        if (v) onChange(v);
+      }}
       id={id}
       className="seg"
       style={
@@ -22,17 +33,16 @@ export function Segment({
       }
     >
       {keys.map((key) => (
-        <button
-          type="button"
+        <ToggleGroupItem
+          value={key}
           key={key}
-          aria-pressed={value === key}
+
           className={value === key ? "on" : ""}
-          onClick={() => onChange(key)}
         >
           {options[key]}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 export function Action({
@@ -51,33 +61,36 @@ export function Action({
   id?: string;
 }) {
   return (
-    <Button
-      id={id}
-      variant="icon"
-      className={active ? "on" : ""}
-      aria-label={label}
-      title={label}
-      aria-pressed={active}
-      onClick={onClick}
-    >
-      <motion.span
-        className="grid place-items-center"
-        whileHover={spin ? { rotate: 55 } : { scale: 1.08 }}
-        whileTap={{ scale: 0.9 }}
-        transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <AnimatePresence initial={false} mode="popLayout">
-          <motion.span
-            key={String(active)}
-            initial={{ scale: 0.7, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          id={id}
+          variant="icon"
+          className={active ? "on" : ""}
+          aria-label={label}
+          aria-pressed={active}
+          onClick={onClick}
+        >
+          <m.span
+            className="grid place-items-center"
+            whileHover={spin ? { rotate: 55 } : { scale: 1.08 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
           >
-            {children}
-          </motion.span>
-        </AnimatePresence>
-      </motion.span>
-    </Button>
+            <AnimatePresence initial={false} mode="popLayout">
+              <m.span
+                key={String(active)}
+                initial={{ scale: 0.7, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
+              >
+                {children}
+              </m.span>
+            </AnimatePresence>
+          </m.span>
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent sideOffset={6}>{label}</TooltipContent>
+    </Tooltip>
   );
 }

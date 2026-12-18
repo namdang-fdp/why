@@ -1,6 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import type { Saved } from "../store";
+import type { Saved } from "@/app/store";
 
 export interface Worktree {
   path: string;
