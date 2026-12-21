@@ -13,6 +13,7 @@ export function requestCopy() {
 }
 export function resetSession() {
   copyNext = false;
+  update({ savingComment: false });
   clearTimeout(extra);
   raw.clear();
 }
@@ -46,13 +47,18 @@ export function onWire({ key, line }: Wire) {
   }
   if (m.type === "files") onFiles(m);
   else if (m.type === "file") onFile(m);
-  else if (m.type === "noted" && !m.ok)
-    toast(m.why || "Could not save the comment");
-  else if (m.type === "fresh") onFresh(m);
+  else if (m.type === "noted") {
+    if (m.op !== "uncomment" && get().savingComment) {
+      update({ savingComment: false });
+      if (m.ok && get().composer != null)
+        update({ composer: null, composerReply: null, draft: "", focus: "diff" });
+    }
+    if (!m.ok) toast(m.why || "Could not save the comment");
+  } else if (m.type === "fresh") onFresh(m);
   else if (m.type === "written") onWritten(m);
   // From the app itself, not the child: the core speaks another protocol. Kept on screen, not only toasted.
   else if (m.type === "error") {
-    update({ loading: false, plainErr: m.message });
+    update({ loading: false, plainErr: m.message, savingComment: false });
     toast(m.message);
   }
 }

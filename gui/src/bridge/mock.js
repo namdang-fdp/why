@@ -200,6 +200,7 @@ export async function mockInvoke(cmd, a) {
         emit(w, f);
       }
       if (msg.type === "uncomment") {
+        emit(w, { type: "noted", ok: true, id: msg.id, op: "uncomment" });
         for (const f of Object.values(m.file)) {
           const had = f.notes.length;
           f.notes = f.notes.filter((n) => n.id !== msg.id);

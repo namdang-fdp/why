@@ -83,6 +83,7 @@ export function openEditor() {
   }).catch((e) => toast(String(e)));
 }
 export function commentHere(on: boolean) {
+  if (get().savingComment) return;
   if (on && (!get().view?.lines.length || get().view!.status === "plain"))
     return toast("Not in the diff");
   if (!on) update({ composerReply: null });
@@ -93,6 +94,7 @@ export function commentHere(on: boolean) {
 }
 
 export async function sendComment(text: string) {
+  if (get().savingComment) return;
   const l = get().view!.lines[get().composer!];
   if (get().review!.kind === "pr") {
     if (get().composerReply) {
@@ -126,15 +128,22 @@ export async function sendComment(text: string) {
     commentHere(false);
     return;
   }
-  be.send({
-    type: "comment",
-    path: get().view!.path,
-    new: l.new,
-    old: l.old,
-    text,
-    pane: "",
-  });
-  commentHere(false);
+  const review = get().review;
+  update({ savingComment: true });
+  try {
+    await be.send({
+      type: "comment",
+      path: get().view!.path,
+      new: l.new,
+      old: l.old,
+      text,
+      pane: "",
+    });
+  } catch (e) {
+    if (get().review !== review) return;
+    update({ savingComment: false });
+    toast(String(e));
+  }
 }
 
 export function replyHere() {

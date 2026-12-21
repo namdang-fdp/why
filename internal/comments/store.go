@@ -8,6 +8,7 @@ import (
 	"bufio"
 	"bytes"
 	"encoding/json"
+	"slices"
 	"strings"
 )
 
@@ -41,6 +42,12 @@ type Store struct {
 
 func (s *Store) Items() []Comment { return s.list }
 
+func (s *Store) Clone() *Store {
+	next := *s
+	next.list = slices.Clone(s.list)
+	return &next
+}
+
 func (s *Store) Add(path string, line uint32, body, anchor string, removed bool) uint32 {
 	if s.nextID == 0 {
 		s.nextID = 1
@@ -71,25 +78,15 @@ func (s *Store) Remove(id uint32) {
 	}
 }
 
-func (s *Store) OpenCount() int {
-	n := 0
-	for _, c := range s.list {
-		if c.State == Open {
-			n++
-		}
-	}
-	return n
-}
-
 // MarkSent closes every open comment once a review file holds it. Stale ones
 // stay, so the next review asks again.
 func (s *Store) MarkSent() {
 	for i := range s.list {
 		if s.list[i].State == Open {
 			s.list[i].State = Sent
+			s.Dirty = true
 		}
 	}
-	s.Dirty = true
 }
 
 // Carry moves the live comments on path from one version of the file to the next.

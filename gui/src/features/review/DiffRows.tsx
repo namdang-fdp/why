@@ -63,6 +63,7 @@ function Comment({ note: n }: { note: Note }) {
   );
 }
 function Composer() {
+  const saving = useApp((s) => s.savingComment);
   return (
     <div className="nwrap">
       <div className="note">
@@ -70,6 +71,7 @@ function Composer() {
           id="compose"
           rows={3}
           autoFocus
+          readOnly={saving}
           defaultValue={get().draft}
           onChange={(e) => update({ draft: e.target.value })}
           placeholder={get().composerReply ? "Reply" : "Comment"}

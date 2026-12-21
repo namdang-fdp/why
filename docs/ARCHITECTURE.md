@@ -368,6 +368,9 @@ should end on, and `internal/comments` tests run them.
 | `.gitignore` | `*`, so `.why/` never shows as untracked |
 | `config.toml` | Optional repository config, which you write |
 
+The core owns `comments.jsonl` and replaces it atomically. Clients, including future MCP clients,
+change comments through the core protocol.
+
 A pull request review runs the core in the main worktree. It therefore reads, and may rewrite on
 its first refresh, the main worktree's `comments.jsonl`.
 
