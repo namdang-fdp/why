@@ -1,6 +1,6 @@
 # The review protocol
 
-This is the wire format between the desktop app (`gui/src-tauri/src/main.rs`) and its review
+This is the wire format between the desktop app (`gui/src-tauri/src`) and its review
 backend, `why-core __review` (`cmd/why` → `internal/reviewer`). The message types live in
 [`internal/wire/wire.go`](../internal/wire/wire.go). Who sends what lives in
 [`internal/reviewer/reviewer.go`](../internal/reviewer/reviewer.go) and
@@ -13,10 +13,10 @@ backend, `why-core __review` (`cmd/why` → `internal/reviewer`). The message ty
 
 ## Transport
 
-- **Process.** The app starts one child per review on screen: `why-core __review why-gui`, with
+- **Process.** The app starts one child per review on screen: `why-core __review`, with
   the reviewed worktree as its working directory
-  ([`open_review`](../gui/src-tauri/src/main.rs#L606)). Opening another review stops the old
-  child first. The second argument (`why-gui`) is a device name that the core does not read.
+  ([`open_review`](../gui/src-tauri/src/core.rs#L100)). Opening another review stops the old
+  child first. The core reads no arguments.
 - **Framing.** UTF-8 JSON, one object per line, `\n`-terminated, in both directions. The core
   writes with HTML escaping off ([`wire.Write`](../internal/wire/wire.go#L141)). Every outbound
   field is always present, and arrays are `[]`, never `null`.
@@ -39,7 +39,7 @@ backend, `why-core __review` (`cmd/why` → `internal/reviewer`). The message ty
   static tree-against-tree diff; the app uses this for a pull request. With a target set, nothing
   moves, so the core stops polling.
 - **Other variables.** `WHY_BIN` overrides which binary the app starts
-  ([`why_bin`](../gui/src-tauri/src/main.rs#L140)). `XDG_CONFIG_HOME` moves the global config
+  ([`why_bin`](../gui/src-tauri/src/core.rs#L52)). `XDG_CONFIG_HOME` moves the global config
   file ([`config.GlobalPath`](../internal/config/config.go#L30)).
 
 In the app, each line the child writes becomes a Tauri `wire` event `{key, line}`. `key` names the
@@ -61,9 +61,9 @@ The core's first line is always a `hello`, flushed before the first diff runs
 | `version` | string | The core's own version (`cmd/why`'s `version` constant) |
 
 The app reads that first line in its reader thread
-([`check_hello`](../gui/src-tauri/src/main.rs#L127)). It does not forward the line to the page. If
+([`check_hello`](../gui/src-tauri/src/core.rs#L39)). It does not forward the line to the page. If
 the line is missing, is not a hello, or names a different protocol than the app's
-[`PROTOCOL`](../gui/src-tauri/src/main.rs#L123), the app treats the core as protocol 0. It then
+[`PROTOCOL`](../gui/src-tauri/src/core.rs#L35), the app treats the core as protocol 0. It then
 sends the page a single error line instead of the review, and stops forwarding:
 
 ```json
@@ -85,9 +85,9 @@ Adding an optional inbound field, or an outbound field or message type that an o
 does not need a bump. The page ignores unknown types and unknown fields.
 
 A bump touches four places: `Protocol` in [`wire.go`](../internal/wire/wire.go#L56), `PROTOCOL`
-in [`main.rs`](../gui/src-tauri/src/main.rs#L123), the `hello` line in
+in [`core.rs`](../gui/src-tauri/src/core.rs#L35), the `hello` line in
 [`tests/fixtures/wire/outbound.jsonl`](../tests/fixtures/wire/outbound.jsonl), and the protocol
-numbers in `check_hello_wants_our_protocol` in `main.rs`. Call the change out in `CHANGELOG.md`.
+numbers in `check_hello_wants_our_protocol` in `core.rs`. Call the change out in `CHANGELOG.md`.
 
 ## Inbound: app → core
 
