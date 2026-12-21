@@ -9,7 +9,7 @@ core is documented separately in [PROTOCOL.md](PROTOCOL.md).
 ```mermaid
 flowchart LR
   UI["Page: gui/src (React)"]
-  App["App: Tauri, main.rs (Rust)"]
+  App["App: Tauri, src-tauri (Rust)"]
   Core["why-core __review (Go)"]
   Risk["why-core risk (Go)"]
   Git["git"]
@@ -35,7 +35,7 @@ flowchart LR
   through [the typed client](../gui/src/bridge/client.ts): `call` invokes a Tauri command, and `onWire`
   receives the core's lines. Opened in a plain browser, the page replays
   `gui/ui/fixtures/mock.json` instead.
-- **The app** ([`main.rs`](../gui/src-tauri/src/main.rs)) starts one `why-core __review` child for
+- **The app** ([`gui/src-tauri/src`](../gui/src-tauri/src)) starts one `why-core __review` child for
   the review on screen and relays its lines. It answers every question about worktrees, files,
   search and pull requests itself, by running `git`, `gh` and `rg`.
 - **The core** (`why-core __review`, built from `cmd/why`) owns one repository's review: the
@@ -47,10 +47,10 @@ Who calls which external tool:
 
 | Tool | Called by | For |
 |---|---|---|
-| `git` | core ([`gitx.Run`](../internal/gitx/gitx.go#L26)), app ([`git`](../gui/src-tauri/src/main.rs#L161)) | Diffs, status polling, blobs (core). Worktrees, file lists, fork points, fetching PR refs (app) |
+| `git` | core ([`gitx.Run`](../internal/gitx/gitx.go#L26)), app ([`git`](../gui/src-tauri/src/git.rs#L61)) | Diffs, status polling, blobs (core). Worktrees, file lists, fork points, fetching PR refs (app) |
 | `gh` | app only | Listing PRs, PR threads, posting reviews and replies, finding stale worktrees |
-| `rg` | app only | Text search in the palette ([`grep`](../gui/src-tauri/src/main.rs#L336)) |
-| terminal + editor | app only | Open a file at a line ([`open_editor`](../gui/src-tauri/src/main.rs#L511)) |
+| `rg` | app only | Text search in the palette ([`grep`](../gui/src-tauri/src/system.rs#L127)) |
+| terminal + editor | app only | Open a file at a line ([`open_editor`](../gui/src-tauri/src/system.rs#L170)) |
 | `fc-list`, clipboard tools | app only | Font list, copy to clipboard |
 
 ## Go packages
@@ -203,24 +203,34 @@ a pull request, the app passes it a base and a target, and the core treats them 
 Both commands load config from the current directory. The version string is
 [`version`](../cmd/why/main.go#L16).
 
-## The app: `gui/src-tauri/src/main.rs`
+## The app: `gui/src-tauri/src`
 
-[`main`](../gui/src-tauri/src/main.rs#L664) fixes `PATH` for dock launches
-([`fix_path`](../gui/src-tauri/src/main.rs#L178)) and registers 24 commands. When the window
-exits, it stops the child. [`why_bin`](../gui/src-tauri/src/main.rs#L140) finds the core in this
+[`main`](../gui/src-tauri/src/main.rs#L15) fixes `PATH` for dock launches
+([`fix_path`](../gui/src-tauri/src/system.rs#L39)) and registers 24 commands. When the window
+exits, it stops the child. [`why_bin`](../gui/src-tauri/src/core.rs#L52) finds the core in this
 order: `$WHY_BIN`, then `why-core` beside the app binary, then the repository's own `bin/why`,
 then `why` on `PATH`.
+
+One module per kind of work, and `main.rs` only registers their commands:
+
+| Module | Owns |
+|---|---|
+| [`core.rs`](../gui/src-tauri/src/core.rs) | The `__review` child: spawn, hello check, relaying lines, `send`, `risk` |
+| [`git.rs`](../gui/src-tauri/src/git.rs) | Worktrees, fork point, file list, worktree removal |
+| [`github.rs`](../gui/src-tauri/src/github.rs) | `gh` and `git fetch` for pull requests: list, refs, threads, posting a review |
+| [`system.rs`](../gui/src-tauri/src/system.rs) | Clipboard, editor, fonts, `rg`, repo discovery, reading a file |
+| [`state.rs`](../gui/src-tauri/src/state.rs) | The saved state and the start-up path |
 
 Every command, grouped by side effect:
 
 | Side effect | Commands |
 |---|---|
-| **Read-only** (local) | [`startup`](../gui/src-tauri/src/main.rs#L197) (state file and CLI arg), [`repo_of`](../gui/src-tauri/src/main.rs#L217), [`list_projects`](../gui/src-tauri/src/main.rs#L229) (`~/Code`, `~/Projects`, `~/work`, two levels deep), [`list_dirs`](../gui/src-tauri/src/main.rs#L253), [`list_worktrees`](../gui/src-tauri/src/main.rs#L280), [`fork_point`](../gui/src-tauri/src/main.rs#L303), [`list_files`](../gui/src-tauri/src/main.rs#L311), [`read_file`](../gui/src-tauri/src/main.rs#L318) (refuses paths outside the worktree, files over 2 MiB, and binary files), [`grep`](../gui/src-tauri/src/main.rs#L336) (`rg`), [`list_fonts`](../gui/src-tauri/src/main.rs#L645) (`fc-list`), [`risk`](../gui/src-tauri/src/main.rs#L579) (runs `why-core risk`), [`log`](../gui/src-tauri/src/main.rs#L660) (to the app's stderr) |
-| **Writes local state or starts processes** | [`save_state`](../gui/src-tauri/src/main.rs#L207) (the app's state file), [`open_review`](../gui/src-tauri/src/main.rs#L606) (stops the old child, spawns the new one, which writes `.why/`), [`send`](../gui/src-tauri/src/main.rs#L636) (one line to the child; `comment`, `uncomment` and `submit` write `.why/`), [`copy_text`](../gui/src-tauri/src/main.rs#L496) (clipboard), [`open_editor`](../gui/src-tauri/src/main.rs#L511) (spawns `$WHY_TERMINAL`/`$TERMINAL`/kitty… running `$EDITOR`, nvim by default) |
-| **Deletes a worktree** | [`remove_worktree`](../gui/src-tauri/src/main.rs#L480): `git worktree remove` without `--force`. Refuses the main worktree and paths that are not worktrees of the repo, and git refuses a dirty one. The branch stays |
-| **Network through `gh`, read** | [`list_prs`](../gui/src-tauri/src/main.rs#L362), [`stale_worktrees`](../gui/src-tauri/src/main.rs#L451) (finds worktrees whose PR is merged or closed at exactly their head and that have no changes), [`pr_threads`](../gui/src-tauri/src/main.rs#L546) |
-| **Network through `gh`, posts to GitHub** | [`finish_pr`](../gui/src-tauri/src/main.rs#L403) (posts a review), [`reply_thread`](../gui/src-tauri/src/main.rs#L561) (replies to a thread at once) |
-| **Network through `git fetch`** | [`pr_refs`](../gui/src-tauri/src/main.rs#L386): fetches `pull/N/head` and the base when they are missing, then returns the merge-base and head. It writes objects into the repository but runs no `gh` |
+| **Read-only** (local) | [`startup`](../gui/src-tauri/src/state.rs#L19) (state file and CLI arg), [`repo_of`](../gui/src-tauri/src/git.rs#L73), [`list_projects`](../gui/src-tauri/src/system.rs#L57) (`~/Code`, `~/Projects`, `~/work`, two levels deep), [`list_dirs`](../gui/src-tauri/src/system.rs#L81), [`list_worktrees`](../gui/src-tauri/src/git.rs#L84), [`fork_point`](../gui/src-tauri/src/git.rs#L107), [`list_files`](../gui/src-tauri/src/git.rs#L115), [`read_file`](../gui/src-tauri/src/system.rs#L109) (refuses paths outside the worktree, files over 2 MiB, and binary files), [`grep`](../gui/src-tauri/src/system.rs#L127) (`rg`), [`list_fonts`](../gui/src-tauri/src/system.rs#L204) (`fc-list`), [`risk`](../gui/src-tauri/src/core.rs#L73) (runs `why-core risk`), [`log`](../gui/src-tauri/src/system.rs#L219) (to the app's stderr) |
+| **Writes local state or starts processes** | [`save_state`](../gui/src-tauri/src/state.rs#L29) (the app's state file), [`open_review`](../gui/src-tauri/src/core.rs#L100) (stops the old child, spawns the new one, which writes `.why/`), [`send`](../gui/src-tauri/src/core.rs#L130) (one line to the child; `comment`, `uncomment` and `submit` write `.why/`), [`copy_text`](../gui/src-tauri/src/system.rs#L155) (clipboard), [`open_editor`](../gui/src-tauri/src/system.rs#L170) (spawns `$WHY_TERMINAL`/`$TERMINAL`/kitty… running `$EDITOR`, nvim by default) |
+| **Deletes a worktree** | [`remove_worktree`](../gui/src-tauri/src/git.rs#L123): `git worktree remove` without `--force`. Refuses the main worktree and paths that are not worktrees of the repo, and git refuses a dirty one. The branch stays |
+| **Network through `gh`, read** | [`list_prs`](../gui/src-tauri/src/github.rs#L29), [`stale_worktrees`](../gui/src-tauri/src/github.rs#L118) (finds worktrees whose PR is merged or closed at exactly their head and that have no changes), [`pr_threads`](../gui/src-tauri/src/github.rs#L147) |
+| **Network through `gh`, posts to GitHub** | [`finish_pr`](../gui/src-tauri/src/github.rs#L70) (posts a review), [`reply_thread`](../gui/src-tauri/src/github.rs#L162) (replies to a thread at once) |
+| **Network through `git fetch`** | [`pr_refs`](../gui/src-tauri/src/github.rs#L53): fetches `pull/N/head` and the base when they are missing, then returns the merge-base and head. It writes objects into the repository but runs no `gh` |
 
 ## The React page
 
@@ -340,9 +350,9 @@ should end on, and `internal/comments` tests run them.
    number and head commit, and saved in the app's state file
    ([`sendComment`](../gui/src/features/review/actions.ts)).
 3. `pr_threads` loads the existing GitHub threads. `Space r` replies to one, and
-   [`reply_thread`](../gui/src-tauri/src/main.rs#L561) posts the reply immediately.
+   [`reply_thread`](../gui/src-tauri/src/github.rs#L162) posts the reply immediately.
 4. `Ctrl-s` opens the [finish form](../gui/src/features/review/Finish.tsx), where you choose Comment, Approve
-   or Request changes and write a summary. [`finish_pr`](../gui/src-tauri/src/main.rs#L403) posts
+   or Request changes and write a summary. [`finish_pr`](../gui/src-tauri/src/github.rs#L70) posts
    one review with every draft as an inline comment. If GitHub refuses (a line outside the diff
    fails the whole review), it posts again with the drafts appended to the body. On success, the
    drafts are deleted.
@@ -362,7 +372,7 @@ A pull request review runs the core in the main worktree. It therefore reads, an
 its first refresh, the main worktree's `comments.jsonl`.
 
 **The app's own state** is `$XDG_STATE_HOME/why/gui.json`, or `~/.local/state/why/gui.json`
-([`state_file`](../gui/src-tauri/src/main.rs#L171)). It holds recent repos, the last worktree per
+([`state_file`](../gui/src-tauri/src/state.rs#L11)). It holds recent repos, the last worktree per
 repo, the scope per worktree, viewed files, PR drafts, settings, and pane layout. The page
 rewrites it whole on every `persist()`.
 
@@ -392,7 +402,7 @@ Read in this order. After each step, you should be able to answer its question.
 6. **`internal/risk`, `internal/config`, `internal/syntax`**: which change makes `why risk` exit
    1, and which only does with `--strict`?
 7. **`cmd/why`**: how does `__review` learn its base and target?
-8. **`gui/src-tauri/src/main.rs`**: which commands can change something outside the machine, and
+8. **`gui/src-tauri/src`**: which commands can change something outside the machine, and
    which one can delete something?
 9. **`gui/src/app/store.ts`, `features/review/files.ts`, `features/review/Finish.tsx`**: where does a PR comment live
    before it is posted, and where does a worktree comment live?
