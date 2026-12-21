@@ -6,6 +6,7 @@ package reviewer
 
 import (
 	"bufio"
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -156,24 +157,30 @@ func (s *session) handle(line []byte) {
 		s.sendFile()
 		s.sendFresh()
 	case "comment":
-		id, err := s.comment(msg.Path, msg.New, msg.Old, msg.Text)
+		id, said, err := s.comment(msg.Path, msg.New, msg.Old, msg.Text, msg.Pane != "")
 		if err != nil {
-			why := err.Error()
-			if err != errEmpty && err != errNoFile && err != errNoLine {
-				why = "the comment could not be saved"
-			}
-			wire.Write(s.out, wire.Noted{Type: "noted", Why: why})
+			wire.Write(s.out, wire.Noted{Type: "noted", Why: err.Error()})
 			return
 		}
 		if msg.Pane != "" {
-			wire.Write(s.out, wire.Said{Type: "said", ID: id, Line: s.say(id)})
+			wire.Write(s.out, wire.Said{Type: "said", ID: id, Line: said})
 		} else {
 			wire.Write(s.out, wire.Noted{Type: "noted", OK: true, ID: id})
 		}
 		s.sendReview()
 	case "uncomment":
-		s.notes.Remove(*msg.ID)
-		s.save()
+		w := wire.Noted{Type: "noted", Operation: "uncomment"}
+		if s.notes.Find(*msg.ID) != nil {
+			next := s.notes.Clone()
+			next.Remove(*msg.ID)
+			if err := s.save(next); err != nil {
+				w.Why = fmt.Sprintf("could not delete the comment: %v", err)
+				wire.Write(s.out, w)
+				return
+			}
+		}
+		w.OK, w.ID = true, *msg.ID
+		wire.Write(s.out, w)
 		s.sendReview()
 	case "submit":
 		w := wire.Written{Type: "written"}
@@ -224,26 +231,25 @@ func (s *session) refresh() {
 		}
 	}
 	s.diffed = true
-	if s.notes.Dirty {
-		s.save()
-	}
+	// Keep the reconciled positions in memory and retry on the next save.
+	_ = s.save(s.notes)
 }
 
 // comment puts a remark on line new of path, or on removed line old when new
 // is 0: there it lands on the hunk's first surviving line, marked removed.
-func (s *session) comment(path string, newNo, oldNo uint32, body string) (uint32, error) {
+func (s *session) comment(path string, newNo, oldNo uint32, body string, send bool) (uint32, string, error) {
 	if strings.TrimSpace(body) == "" {
-		return 0, errEmpty
+		return 0, "", errEmpty
 	}
 	f := s.rv.Find(path)
 	if f == nil {
-		return 0, errNoFile
+		return 0, "", errNoFile
 	}
 	line := newNo
 	if line == 0 {
 		h := hunkOfRemoved(f, oldNo)
 		if h == nil {
-			return 0, errNoLine
+			return 0, "", errNoLine
 		}
 		line = h.NewStart
 		for _, l := range f.Lines[h.Lo:h.Hi] {
@@ -260,9 +266,18 @@ func (s *session) comment(path string, newNo, oldNo uint32, body string) (uint32
 			break
 		}
 	}
-	id := s.notes.Add(path, line, body, anchor, newNo == 0)
-	s.save()
-	return id, nil
+	next := s.notes.Clone()
+	id := next.Add(path, line, body, anchor, newNo == 0)
+	var said string
+	if send {
+		next.Find(id).State = comments.Sent
+		text := strings.NewReplacer("\r", " ", "\n", " ").Replace(strings.TrimSpace(body))
+		said = fmt.Sprintf("%s:%d - %s", path, line, text)
+	}
+	if err := s.save(next); err != nil {
+		return 0, "", fmt.Errorf("could not save the comment: %w", err)
+	}
+	return id, said, nil
 }
 
 func hunkOfRemoved(f *diff.File, oldNo uint32) *diff.Hunk {
@@ -279,40 +294,42 @@ func hunkOfRemoved(f *diff.File, oldNo uint32) *diff.Hunk {
 	return nil
 }
 
-// say marks a comment sent and is the one line that tells the agent about it.
-func (s *session) say(id uint32) string {
-	c := s.notes.Find(id)
-	c.State = comments.Sent
-	s.notes.Dirty = true
-	s.save()
-	body := strings.NewReplacer("\r", " ", "\n", " ").Replace(strings.TrimSpace(c.Body))
-	return fmt.Sprintf("%s:%d - %s", c.Path, c.Line, body)
-}
-
 func (s *session) submit() (string, int, error) {
-	if s.notes.OpenCount() == 0 {
-		return "", 0, errNothingToSend
-	}
 	n := 1
 	for ; ; n++ {
-		if _, err := os.Stat(filepath.Join(s.dir, stateDir, fmt.Sprintf("review-%d.md", n))); err != nil {
+		_, err := os.Lstat(filepath.Join(s.dir, stateDir, fmt.Sprintf("review-%d.md", n)))
+		if errors.Is(err, os.ErrNotExist) {
 			break
+		}
+		if err != nil {
+			return "", 0, err
 		}
 	}
 	rel := fmt.Sprintf("%s/review-%d.md", stateDir, n)
 	md, count := comments.Render(s.notes, n)
+	if count == 0 {
+		return "", 0, errNothingToSend
+	}
 	if err := s.writeState(rel, md); err != nil {
 		return "", 0, err
 	}
-	s.notes.MarkSent()
-	s.save()
+	next := s.notes.Clone()
+	next.MarkSent()
+	if err := s.save(next); err != nil {
+		return "", 0, errors.Join(err, os.Remove(filepath.Join(s.dir, rel)))
+	}
 	return rel, count, nil
 }
 
-func (s *session) save() {
-	if s.writeState(notesFile, comments.Write(s.notes)) == nil {
-		s.notes.Dirty = false
+func (s *session) save(next *comments.Store) error {
+	if next.Dirty {
+		if err := s.writeState(notesFile, comments.Write(next)); err != nil {
+			return err
+		}
+		next.Dirty = false
 	}
+	s.notes = next
+	return nil
 }
 
 // writeState writes under .why/, creating it with a .gitignore of its own the
@@ -326,11 +343,26 @@ func (s *session) writeState(rel string, data []byte) error {
 	if _, err := os.Stat(ignore); err != nil {
 		_ = os.WriteFile(ignore, []byte("*\n"), 0o644) // best effort: only keeps state out of git status
 	}
-	tmp := filepath.Join(s.dir, rel+".tmp")
-	if err := os.WriteFile(tmp, data, 0o644); err != nil {
+	return replaceStateFile(filepath.Join(s.dir, rel), bytes.NewReader(data))
+}
+
+func replaceStateFile(path string, data io.Reader) error {
+	tmp, err := os.CreateTemp(filepath.Dir(path), "."+filepath.Base(path)+"-*.tmp")
+	if err != nil {
 		return err
 	}
-	return os.Rename(tmp, filepath.Join(s.dir, rel))
+	defer os.Remove(tmp.Name())
+	_, writeErr := io.Copy(tmp, data)
+	if writeErr == nil {
+		writeErr = tmp.Chmod(0o644)
+	}
+	if writeErr == nil {
+		writeErr = tmp.Sync()
+	}
+	if err := errors.Join(writeErr, tmp.Close()); err != nil {
+		return err
+	}
+	return os.Rename(tmp.Name(), path)
 }
 
 func (s *session) sendReview() {

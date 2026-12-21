@@ -116,10 +116,11 @@ type Fresh struct {
 }
 
 type Noted struct {
-	Type string `json:"type"`
-	OK   bool   `json:"ok"`
-	ID   uint32 `json:"id"`
-	Why  string `json:"why"`
+	Type      string `json:"type"`
+	OK        bool   `json:"ok"`
+	ID        uint32 `json:"id"`
+	Why       string `json:"why"`
+	Operation string `json:"op,omitempty"`
 }
 
 type Said struct {

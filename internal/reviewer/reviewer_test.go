@@ -5,11 +5,13 @@ package reviewer
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/iotest"
 	"time"
 
 	"github.com/namdang-fdp/why/internal/config"
@@ -154,6 +156,155 @@ func TestCommentOnRemovedLine(t *testing.T) {
 	notes := s.next("file")["notes"].([]any)
 	if n := notes[0].(map[string]any); n["line"].(float64) != 1 || n["removed"] != true {
 		t.Fatalf("%v", n)
+	}
+}
+
+func TestCommentChangesFailWhenStateIsReadOnly(t *testing.T) {
+	dir := repo(t)
+	s := start(t, dir)
+	s.next("files")
+	s.send(`{"type":"comment","path":"a.go","new":3,"old":0,"text":"existing"}`)
+	if n := s.next("noted"); n["ok"] != true {
+		t.Fatalf("%v", n)
+	}
+	path := filepath.Join(dir, notesFile)
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	state := filepath.Join(dir, stateDir)
+	if err := os.Chmod(state, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := os.Chmod(state, 0o755); err != nil {
+			t.Error(err)
+		}
+	})
+	if f, err := os.CreateTemp(state, "probe-"); err == nil {
+		f.Close()
+		os.Remove(f.Name())
+		t.Skip("filesystem permissions allow writes to a read-only directory")
+	}
+
+	const add = `{"type":"comment","path":"a.go","new":3,"old":0,"text":"retry me"}`
+	const remove = `{"type":"uncomment","id":1}`
+	s.send(add)
+	if n := s.next("noted"); n["ok"] != false || !strings.Contains(n["why"].(string), "could not save") {
+		t.Fatalf("add: %v", n)
+	}
+	s.send(remove)
+	if n := s.next("noted"); n["ok"] != false || n["op"] != "uncomment" || !strings.Contains(n["why"].(string), "could not delete") {
+		t.Fatalf("remove: %v", n)
+	}
+	s.send(`{"type":"open","path":"a.go"}`)
+	notes := s.next("file")["notes"].([]any)
+	if len(notes) != 1 || notes[0].(map[string]any)["body"] != "existing" {
+		t.Fatalf("in-memory notes changed: %v", notes)
+	}
+	if after, err := os.ReadFile(path); err != nil || string(after) != string(before) {
+		t.Fatalf("stored notes changed: %q, %v", after, err)
+	}
+
+	if err := os.Chmod(state, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	s.send(add)
+	if n := s.next("noted"); n["ok"] != true || n["id"] != float64(2) {
+		t.Fatalf("add retry: %v", n)
+	}
+	s.send(remove)
+	if n := s.next("noted"); n["ok"] != true || n["op"] != "uncomment" || n["id"] != float64(1) {
+		t.Fatalf("remove retry: %v", n)
+	}
+	if after, err := os.ReadFile(path); err != nil || strings.Contains(string(after), "existing") || !strings.Contains(string(after), "retry me") {
+		t.Fatalf("stored notes after retry: %q, %v", after, err)
+	}
+}
+
+func TestSubmitWithOnlyStaleComments(t *testing.T) {
+	dir := repo(t)
+	s := start(t, dir)
+	s.next("files")
+	s.send(`{"type":"comment","path":"a.go","new":3,"old":0,"text":"why 2?"}`)
+	if n := s.next("noted"); n["ok"] != true {
+		t.Fatalf("%v", n)
+	}
+	s.send(`{"type":"open","path":"a.go"}`)
+	s.next("file")
+	testrepo.Write(t, dir, "a.go", "package a\n\nvar x = 3\n")
+	for {
+		notes := s.next("file")["notes"].([]any)
+		if len(notes) == 1 && notes[0].(map[string]any)["state"] == "stale" {
+			break
+		}
+	}
+	s.send(`{"type":"submit","pane":""}`)
+	if w := s.next("written"); w["ok"] != true || w["count"] != float64(1) || w["path"] != ".why/review-1.md" {
+		t.Fatalf("%v", w)
+	}
+	md, err := os.ReadFile(filepath.Join(dir, stateDir, "review-1.md"))
+	if err != nil || !strings.Contains(string(md), "> why 2?") || !strings.Contains(string(md), "(stale -") {
+		t.Fatalf("%q, %v", md, err)
+	}
+}
+
+func TestInterruptedStateWriteLeavesPreviousFile(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "comments.jsonl")
+	const original = "{\"id\":1}\n"
+	const partial = "{\"id\":"
+	if err := os.WriteFile(path, []byte(original), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	interrupted := errors.New("interrupted write")
+	data := io.MultiReader(strings.NewReader(partial), iotest.ErrReader(interrupted))
+	if err := replaceStateFile(path, data); !errors.Is(err, interrupted) {
+		t.Fatalf("replace error: %v", err)
+	}
+	if after, err := os.ReadFile(path); err != nil || string(after) != original {
+		t.Fatalf("stored notes changed: %q, %v", after, err)
+	}
+	if files, err := os.ReadDir(dir); err != nil || len(files) != 1 {
+		t.Fatalf("temporary file remained: %v, %v", files, err)
+	}
+}
+
+func TestSubmitCanRetryAfterStoreSaveFails(t *testing.T) {
+	dir := repo(t)
+	s := start(t, dir)
+	s.next("files")
+	s.send(`{"type":"comment","path":"a.go","new":3,"old":0,"text":"retry submit"}`)
+	if n := s.next("noted"); n["ok"] != true {
+		t.Fatalf("%v", n)
+	}
+	path := filepath.Join(dir, notesFile)
+	backup := path + ".backup"
+	if err := os.Rename(path, backup); err != nil {
+		t.Fatal(err)
+	}
+	// The report is writable, but replacing the store with a file must fail.
+	if err := os.Mkdir(path, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	const submit = `{"type":"submit","pane":""}`
+	s.send(submit)
+	if w := s.next("written"); w["ok"] != false {
+		t.Fatalf("%v", w)
+	}
+	if _, err := os.Stat(filepath.Join(dir, stateDir, "review-1.md")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("failed review still on disk: %v", err)
+	}
+
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(backup, path); err != nil {
+		t.Fatal(err)
+	}
+	s.send(submit)
+	if w := s.next("written"); w["ok"] != true || w["count"] != float64(1) || w["path"] != ".why/review-1.md" {
+		t.Fatalf("submit retry: %v", w)
 	}
 }
 

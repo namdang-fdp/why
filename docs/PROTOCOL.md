@@ -150,8 +150,9 @@ The reply depends on the result:
 
 ### `uncomment`
 
-Deletes comment `id`. `id` is required. The reply is `files`, `file` and `fresh`. An unknown id is
-not an error.
+Deletes comment `id`. `id` is required. The core replies `noted` with `op: "uncomment"` and
+`ok: true` on success, followed by `files`, `file` and `fresh`. An unknown id is a successful
+no-op. On a save failure, the core replies `noted` with `ok: false` and the reason in `why`.
 
 ```json
 {"type":"uncomment","id":1}
@@ -255,13 +256,14 @@ it showed.
 
 ### `noted`, [`wire.Noted`](../internal/wire/wire.go#L118)
 
-The result of a `comment`.
+The result of a `comment` or `uncomment`.
 
 | Field | Type | Meaning |
 |---|---|---|
-| `ok` | bool | Saved |
-| `id` | uint32 | The new comment's id; `0` on failure |
-| `why` | string | Reason on failure: `nothing to say`, `that file is no longer in the review`, `that line is no longer in the diff`, or `the comment could not be saved` |
+| `ok` | bool | The change succeeded |
+| `id` | uint32 | The comment id on success, or `0` on failure |
+| `why` | string | The validation or filesystem error on failure |
+| `op` | string | `uncomment` for a deletion result, omitted for a comment result |
 
 ```json
 {"type":"noted","ok":true,"id":1,"why":""}

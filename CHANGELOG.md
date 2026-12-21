@@ -21,6 +21,8 @@ All notable changes to WHY are listed here. The format follows
 ### Fixed
 
 - A pull, commit or reset on a clean tree now refreshes the diff: the status signature includes `HEAD`.
+- Worktree reviews report comment save failures and keep unsaved drafts available to retry.
+  The core saves comments atomically, and reviews containing only stale comments can be submitted.
 
 ## [0.1.0] - 2026-12-16
 

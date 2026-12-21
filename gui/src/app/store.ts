@@ -82,6 +82,7 @@ interface State {
   wpend: number | null;
   composer: number | null;
   draft: string;
+  savingComment: boolean;
   search: boolean;
   q: string;
   overlay: Overlay | null;
@@ -128,6 +129,7 @@ export const useApp = create<State>(() => ({
   wpend: null,
   composer: null,
   draft: "",
+  savingComment: false,
   search: false,
   q: "",
   overlay: null,

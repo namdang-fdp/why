@@ -78,7 +78,7 @@ export type Incoming =
       path: string;
       rows: number[];
     }
-  | { type: "noted"; ok: boolean; why: string }
+  | { type: "noted"; ok: boolean; why: string; op?: "uncomment" }
   | { type: "written"; ok: boolean; why: string; count: number; path: string }
   | { type: "error"; message: string };
 type Outgoing =
