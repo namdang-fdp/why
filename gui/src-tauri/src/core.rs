@@ -100,7 +100,7 @@ pub(crate) fn stop(shared: &Shared) {
 pub fn open_review(app: AppHandle, shared: State<Shared>, cwd: String, key: String, base: Option<String>, target: Option<String>) -> Result<(), String> {
     stop(&shared);
     let mut cmd = Command::new(why_bin());
-    cmd.args(["__review", "why-gui"]).current_dir(&cwd).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
+    cmd.args(["__review"]).current_dir(&cwd).stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null());
     if let Some(b) = base {
         cmd.env("WHY_REVIEW_BASE", b);
     }

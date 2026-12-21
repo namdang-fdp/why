@@ -13,10 +13,10 @@ backend, `why-core __review` (`cmd/why` → `internal/reviewer`). The message ty
 
 ## Transport
 
-- **Process.** The app starts one child per review on screen: `why-core __review why-gui`, with
+- **Process.** The app starts one child per review on screen: `why-core __review`, with
   the reviewed worktree as its working directory
   ([`open_review`](../gui/src-tauri/src/core.rs#L100)). Opening another review stops the old
-  child first. The second argument (`why-gui`) is a device name that the core does not read.
+  child first. The core reads no arguments.
 - **Framing.** UTF-8 JSON, one object per line, `\n`-terminated, in both directions. The core
   writes with HTML escaping off ([`wire.Write`](../internal/wire/wire.go#L141)). Every outbound
   field is always present, and arrays are `[]`, never `null`.

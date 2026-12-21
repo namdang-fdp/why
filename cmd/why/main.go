@@ -19,7 +19,7 @@ const usage = `why - read what your agent wrote
 
 usage: why risk [--base R] [--target R] [--strict]
                              what the change did to the tests; exit 1 when weakened
-       why __review <device> the desktop app's review backend (JSON lines on stdio)
+       why __review          the desktop app's review backend (JSON lines on stdio)
        why --version
 `
 

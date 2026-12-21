@@ -197,8 +197,8 @@ a pull request, the app passes it a base and a target, and the core treats them 
 
 - `--version`.
 - `risk [--base R] [--target R] [--strict]`, which calls `risk.Run` and returns its exit code.
-- `__review <device>`, which calls `reviewer.RunScoped` in the current directory, with its scope
-  taken from `WHY_REVIEW_BASE` and `WHY_REVIEW_TARGET`. The device argument is not read.
+- `__review`, which calls `reviewer.RunScoped` in the current directory, with its scope
+  taken from `WHY_REVIEW_BASE` and `WHY_REVIEW_TARGET`. It reads no arguments; any it is given are ignored.
 
 Both commands load config from the current directory. The version string is
 [`version`](../cmd/why/main.go#L16).
@@ -258,7 +258,7 @@ Every command, grouped by side effect:
    branch). On a branch with its own work, the default scope is `branch` (base = fork point).
    Otherwise it is `uncommitted` (base = `HEAD`). `F4` switches scope.
 4. [`startReview`](../gui/src/features/workspace/actions.ts) calls `open_review(cwd, key, base, target)`. The app
-   kills the previous child and spawns `why-core __review why-gui` in `cwd`, with
+   kills the previous child and spawns `why-core __review` in `cwd`, with
    `WHY_REVIEW_BASE` set when there is a base. A reader thread checks the hello and then emits
    each line as a `wire` event tagged with `key`.
 5. The core diffs and sends `files` and `fresh`. The page opens the first file, which sends
