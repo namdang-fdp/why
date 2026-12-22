@@ -47,6 +47,7 @@ All notable changes to WHY are listed here. The format follows
   review, and the review comes back by itself once git works.
 - A review backend that stops is reported with its exit status and last error output instead of
   loading forever.
+- A message the review backend did not get is reported instead of dropped.
 
 ## [0.1.0] - 2026-12-16
 

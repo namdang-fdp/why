@@ -173,13 +173,16 @@ pub fn open_review(app: AppHandle, shared: State<Shared>, cwd: String, key: Stri
     })
 }
 
-/// One line to the child on screen. Dropped when there is none.
+/// One line to the child on screen; an error when it cannot have arrived.
 #[tauri::command(async)]
-pub fn send(shared: State<Shared>, line: String) {
-    if let Some(s) = shared.0.lock().unwrap().as_mut() {
-        let _ = writeln!(s.stdin, "{line}");
-        let _ = s.stdin.flush();
-    }
+pub fn send(shared: State<Shared>, line: String) -> Result<(), String> {
+    write_line(&shared, &line)
+}
+
+fn write_line(shared: &Shared, line: &str) -> Result<(), String> {
+    let mut running = shared.0.lock().unwrap();
+    let s = running.as_mut().ok_or("Not sent: the review backend is not running")?;
+    writeln!(s.stdin, "{line}").and_then(|()| s.stdin.flush()).map_err(|e| format!("Not sent: the review backend is not running ({e})"))
 }
 
 #[cfg(test)]
@@ -206,11 +209,26 @@ mod tests {
     }
 
     #[test]
-    fn a_core_that_dies_is_one_error() {
+    fn a_core_that_dies_is_one_error_and_send_fails() {
         let shared = Shared::default();
         let said: Vec<String> = fake(&shared, "echo files; echo 'panic: boom' >&2; echo >&2; echo 'goroutine 1 [running]:' >&2; echo 'main.main()' >&2; exit 2").iter().collect();
         let error = json!({ "type": "error", "message": "The review backend stopped (exit status: 2)\npanic: boom" }).to_string();
         assert_eq!(said, ["files".to_string(), error]);
+        assert!(write_line(&shared, "{}").is_err());
+    }
+
+    #[test]
+    fn send_fails_when_the_core_no_longer_reads() {
+        let shared = Shared::default();
+        let rx = fake(&shared, "exec 0<&-; echo closed; exec sleep 60");
+        assert_eq!(rx.recv().unwrap(), "closed");
+        // Another test's child holds a copy of the pipe between its fork and exec.
+        let fails = (0..200).any(|_| {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            write_line(&shared, "{}").is_err()
+        });
+        assert!(fails);
+        stop(&shared);
     }
 
     #[test]
@@ -219,7 +237,7 @@ mod tests {
         let old = fake(&shared, "exec cat");
         let new = fake(&shared, "exec cat");
         assert_eq!(old.iter().count(), 0);
-        writeln!(shared.0.lock().unwrap().as_mut().unwrap().stdin, "hi").unwrap();
+        write_line(&shared, "hi").unwrap();
         assert_eq!(new.recv().unwrap(), "hi");
         stop(&shared);
         assert_eq!(new.iter().count(), 0);

@@ -330,7 +330,7 @@ It has two senders:
   and sends the review once git works.
 - **The app**, when the core speaks another protocol or exits by itself. The message then has the
   exit status and the last lines of stderr. A core the app stopped on purpose is not reported. The
-  app does not restart the core.
+  app does not restart the core; until the review is reopened, the `send` command fails.
 
 Where to find each example: `hello`, `files`, `file`, `noted` and `error` above are lines from
 [`tests/fixtures/wire/outbound.jsonl`](../tests/fixtures/wire/outbound.jsonl), which
