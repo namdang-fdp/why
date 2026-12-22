@@ -39,6 +39,7 @@ var (
 	errNoFile        = errors.New("that file is no longer in the review")
 	errNoLine        = errors.New("that line is no longer in the diff")
 	errNothingToSend = errors.New("no comments to send")
+	errTwoTrees      = errors.New("comments on two trees stay in the app")
 )
 
 type session struct {
@@ -76,7 +77,8 @@ func RunScoped(dir string, cfg config.Config, version, base, target string, in i
 		s.rv.Target = &target
 	}
 	s.notes = &comments.Store{}
-	if b, err := os.ReadFile(filepath.Join(dir, notesFile)); err == nil {
+	// The store belongs to the working tree: two trees would mark its comments stale.
+	if b, err := os.ReadFile(filepath.Join(dir, notesFile)); err == nil && target == "" {
 		s.notes = comments.Read(b)
 	}
 
@@ -355,6 +357,9 @@ func (s *session) submit(hold bool) (string, int, error) {
 
 func (s *session) save(next *comments.Store) error {
 	if next.Dirty {
+		if s.rv.Target != nil {
+			return errTwoTrees
+		}
 		if err := s.writeState(notesFile, comments.Write(next)); err != nil {
 			return err
 		}

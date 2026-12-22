@@ -158,17 +158,17 @@ the mark:
 ### `internal/reviewer`
 
 **Owns** `why __review`, the process the app talks to.
-[`RunScoped`](../internal/reviewer/reviewer.go#L66) loads `.why/comments.jsonl` and writes the
+[`RunScoped`](../internal/reviewer/reviewer.go#L67) loads `.why/comments.jsonl` and writes the
 hello. It then diffs once and pushes the review, and loops on two inputs: stdin lines
-([`handle`](../internal/reviewer/reviewer.go#L145)) and a
+([`handle`](../internal/reviewer/reviewer.go#L147)) and a
 [200 ms ticker](../internal/reviewer/reviewer.go#L31) that polls `StatusSignature`.
 
-- [`refresh`](../internal/reviewer/reviewer.go#L230) re-diffs and carries the comments.
-- [`comment`](../internal/reviewer/reviewer.go#L261) and
-  [`submit`](../internal/reviewer/reviewer.go#L320) implement those two messages.
-- [`writeState`](../internal/reviewer/reviewer.go#L369) writes every file under `.why/`.
-- [`sendReview`](../internal/reviewer/reviewer.go#L400), [`sendFile`](../internal/reviewer/reviewer.go#L418)
-  and [`sendFresh`](../internal/reviewer/reviewer.go#L460) build the outbound messages.
+- [`refresh`](../internal/reviewer/reviewer.go#L232) re-diffs and carries the comments.
+- [`comment`](../internal/reviewer/reviewer.go#L263) and
+  [`submit`](../internal/reviewer/reviewer.go#L322) implement those two messages.
+- [`writeState`](../internal/reviewer/reviewer.go#L374) writes every file under `.why/`.
+- [`sendReview`](../internal/reviewer/reviewer.go#L405), [`sendFile`](../internal/reviewer/reviewer.go#L423)
+  and [`sendFresh`](../internal/reviewer/reviewer.go#L465) build the outbound messages.
 
 **Does not** talk to GitHub, read the app's state, or know about worktrees and pull requests. For
 a pull request, the app passes it a base and a target, and the core treats them as two trees.
@@ -275,7 +275,7 @@ Every command, grouped by side effect:
 3. It re-diffs only on a tick where the signature has *not* changed since the previous tick (a
    debounce). A burst of agent writes therefore becomes one re-diff, at most about two ticks
    after it ends.
-4. [`refresh`](../internal/reviewer/reviewer.go#L230) captures each commented file's previous text
+4. [`refresh`](../internal/reviewer/reviewer.go#L232) captures each commented file's previous text
    from the old generation's cache, then `Regenerate`s, then carries the comments (next section),
    and saves `comments.jsonl` if anything moved.
 5. The core sends `files`, `file` (for the open path) and `fresh`. The page drops any line that is
@@ -298,7 +298,7 @@ the old head: then it only says so.
 
 1. **Writing.** `comment` stores the 1-based new-side line and its text as `Anchor`. For a removed
    line, the core stores the hunk's first line that has a new-side number instead, with
-   `removed: true` ([`comment`](../internal/reviewer/reviewer.go#L261)).
+   `removed: true` ([`comment`](../internal/reviewer/reviewer.go#L263)).
 2. **Surviving edits.** On every refresh after the first,
    [`Carry`](../internal/comments/store.go#L96) maps each non-stale comment from the file's previous
    text to its new text, using the patience line map, then the exact 5-line window, then the
@@ -330,7 +330,7 @@ should end on, and `internal/comments` tests run them.
 ### Submit → `.why/review-N.md`
 
 1. In a worktree review, `Ctrl-s` sends `submit`.
-2. [`submit`](../internal/reviewer/reviewer.go#L320) fails with `no comments to send` when nothing
+2. [`submit`](../internal/reviewer/reviewer.go#L322) fails with `no comments to send` when nothing
    is open. Otherwise it picks the first `N` with no existing `.why/review-N.md`.
 3. `Render` writes the open and stale comments, grouped by file and ordered by line. The file is
    written atomically (`.tmp`, then rename). The first write also creates `.why/.gitignore`

@@ -26,13 +26,21 @@ type harness struct {
 	done  chan int
 }
 
-func start(t *testing.T, dir string) *harness {
+func start(t *testing.T, dir string) *harness { return startAt(t, dir, "") }
+
+// startAt serves dir as two trees, HEAD against target, when target is set.
+func startAt(t *testing.T, dir, target string) *harness {
 	t.Helper()
 	inR, inW := io.Pipe()
 	outR, outW := io.Pipe()
 	s := &harness{t: t, in: inW, lines: make(chan map[string]any, 100), done: make(chan int, 1)}
 	go func() {
-		s.done <- Run(dir, config.Config{SubmitReview: "review ready: {path} ({count} comment{s})"}, "9.9.9", inR, outW)
+		cfg := config.Config{SubmitReview: "review ready: {path} ({count} comment{s})"}
+		if target == "" {
+			s.done <- Run(dir, cfg, "9.9.9", inR, outW)
+		} else {
+			s.done <- RunScoped(dir, cfg, "9.9.9", "HEAD", target, inR, outW)
+		}
 		outW.Close()
 	}()
 	go func() {
@@ -188,6 +196,44 @@ func TestCommentOnRemovedLine(t *testing.T) {
 	notes := s.next("file")["notes"].([]any)
 	if n := notes[0].(map[string]any); n["line"].(float64) != 1 || n["removed"] != true {
 		t.Fatalf("%v", n)
+	}
+}
+
+func TestTwoTreesLeaveWorktreeCommentsAlone(t *testing.T) {
+	dir := repo(t)
+	s := start(t, dir)
+	s.next("files")
+	s.send(`{"type":"comment","path":"a.go","new":3,"old":0,"text":"why 2?","pane":""}`)
+	s.next("noted")
+	s.in.Close()
+	<-s.done
+	before, err := os.ReadFile(filepath.Join(dir, notesFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The PR head has other text on that line: reconciling there would mark it stale.
+	testrepo.Git(t, dir, "stash", "-u")
+	testrepo.Git(t, dir, "checkout", "-q", "-b", "pr")
+	testrepo.Write(t, dir, "a.go", "package a\n\nvar y = 9\n")
+	testrepo.Commit(t, dir)
+	testrepo.Git(t, dir, "checkout", "-q", "-")
+	testrepo.Git(t, dir, "stash", "pop")
+
+	p := startAt(t, dir, "pr")
+	p.next("files")
+	p.send(`{"type":"open","path":"a.go"}`)
+	if notes := p.next("file")["notes"].([]any); len(notes) != 0 {
+		t.Fatalf("worktree notes shown on two trees: %v", notes)
+	}
+	p.send(`{"type":"comment","path":"a.go","new":3,"old":0,"text":"pr","pane":""}`)
+	if n := p.next("noted"); n["ok"] != false {
+		t.Fatalf("%v", n)
+	}
+	p.in.Close()
+	<-p.done
+	if after, _ := os.ReadFile(filepath.Join(dir, notesFile)); string(after) != string(before) {
+		t.Fatalf("worktree notes changed:\n%s\nwas\n%s", after, before)
 	}
 }
 

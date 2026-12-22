@@ -49,7 +49,7 @@ review the child belongs to, so the page drops lines from a child it has moved a
 ## Handshake
 
 The core's first line is always a `hello`, flushed before the first diff runs
-([`reviewer.go:83`](../internal/reviewer/reviewer.go#L83)):
+([`reviewer.go:85`](../internal/reviewer/reviewer.go#L85)):
 
 ```json
 {"type":"hello","protocol":1,"version":"0.1.0"}
@@ -93,7 +93,7 @@ numbers in `check_hello_wants_our_protocol` in `core.rs`. Call the change out in
 
 Every inbound line is a [`wire.Inbound`](../internal/wire/wire.go#L13), and
 [`wire.Parse`](../internal/wire/wire.go#L28) reads it. The core serves the eight types handled in
-[`session.handle`](../internal/reviewer/reviewer.go#L145). Missing numbers read as `0` and missing
+[`session.handle`](../internal/reviewer/reviewer.go#L147). Missing numbers read as `0` and missing
 strings as `""`, except for the required fields listed below.
 
 | Field | Type | Used by |
