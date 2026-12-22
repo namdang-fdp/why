@@ -106,3 +106,24 @@ func TestDashDashLineInsideHunk(t *testing.T) {
 		t.Fatalf("%+v", f)
 	}
 }
+
+func TestParseGitPathNames(t *testing.T) {
+	for _, tc := range []struct{ name, raw, old, new, status string }{
+		{"quoted", `diff --git "a/a\"b.txt" "b/a\"b.txt"` + "\n" + `--- "a/a\"b.txt"` + "\n" + `+++ "b/a\"b.txt"` + "\n@@ -1 +1 @@\n-1\n+2\n", `a"b.txt`, `a"b.txt`, "modified"},
+		{"octal", `diff --git "a/\303\251.txt" "b/\303\251.txt"` + "\n" + `--- "a/\303\251.txt"` + "\n" + `+++ "b/\303\251.txt"` + "\n", "é.txt", "é.txt", "modified"},
+		{"escapes, header only", `diff --git "a/\\\t\n\001" "b/\\\t\n\001"` + "\nold mode 100644\nnew mode 100755\n", "\\\t\n\x01", "\\\t\n\x01", "modified"},
+		{"quoted rename", `diff --git a/old.txt "b/n\"w.txt"` + "\nsimilarity index 100%\nrename from old.txt\n" + `rename to "n\"w.txt"` + "\n", "old.txt", `n"w.txt`, "renamed"},
+		{"quoted added", `diff --git "a/q\"" "b/q\""` + "\nnew file mode 100644\n--- /dev/null\n" + `+++ "b/q\""` + "\n", `q"`, `q"`, "added"},
+		{"space b/ in a mode change", "diff --git a/x b/y b/x b/y\nold mode 100644\nnew mode 100755\n", "x b/y", "x b/y", "modified"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			files, err := Parse(tc.raw)
+			if err != nil || len(files) != 1 {
+				t.Fatalf("%+v %v", files, err)
+			}
+			if f := files[0]; f.OldPath != tc.old || f.NewPath != tc.new || f.Status != tc.status {
+				t.Errorf("got %q -> %q %s", f.OldPath, f.NewPath, f.Status)
+			}
+		})
+	}
+}

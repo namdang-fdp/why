@@ -3,6 +3,8 @@
 package review
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/namdang-fdp/why/internal/testrepo"
@@ -92,5 +94,29 @@ func TestMarkThenEdit(t *testing.T) {
 	r.Unmark()
 	if r.FreshCount() != 0 {
 		t.Fatal("unmark left fresh rows")
+	}
+}
+
+func TestWorkTextOfSymlinkIsItsTarget(t *testing.T) {
+	dir := testrepo.New(t)
+	tracked, fresh := filepath.Join(dir, "tracked"), filepath.Join(dir, "new")
+	if err := os.Symlink("a.txt", tracked); err != nil {
+		t.Fatal(err)
+	}
+	testrepo.Commit(t, dir)
+	os.Remove(tracked)
+	for _, l := range []string{tracked, fresh} {
+		if err := os.Symlink("/etc/passwd", l); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r := New(dir, nil)
+	if err := r.Regenerate(); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{"tracked", "new"} {
+		if got, ok := r.WorkText(p); !ok || got != "/etc/passwd" {
+			t.Errorf("%s: read %d bytes, want the link's target", p, len(got))
+		}
 	}
 }

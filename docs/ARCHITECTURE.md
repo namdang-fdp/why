@@ -77,7 +77,8 @@ required fields per type), [`Protocol`](../internal/wire/wire.go#L57) and
 [`File.Path`](../internal/diff/diff.go#L45) is the name the review uses: the old name for a deleted
 file.
 
-**Does not** run git or read files. Strings point into the input text.
+**Does not** run git or read files. Strings point into the input text, except a path that git
+quoted: that one is decoded.
 
 ### `internal/gitx`
 
@@ -90,8 +91,11 @@ file.
   untracked files as synthesized `added` files: a file with a NUL byte in its first 8000 bytes
   counts as binary. In a repository with no commit, it falls back to `--cached`.
 - [`DiffAt`](../internal/gitx/gitx.go#L93) diffs two trees.
-- [`Show`](../internal/gitx/gitx.go#L143) is `git show ref:path`.
-- [`StatusSignature`](../internal/gitx/gitx.go#L152) is a hash of
+  Both force the `a/` and `b/` prefixes, so the user's git config cannot change the paths.
+- [`ReadWorking`](../internal/gitx/gitx.go#L144) reads a file of the working tree. A symlink reads as
+  its target's name, as in git, and is never followed.
+- [`Show`](../internal/gitx/gitx.go#L158) is `git show ref:path`.
+- [`StatusSignature`](../internal/gitx/gitx.go#L167) is a hash of
   `git status --porcelain=v1 -z --branch --untracked-files=all`, plus the size and mtime of every
   path it lists, plus `HEAD`. Editing a file that is already modified changes the signature even though the
   status line stays the same, and so does a pull or reset on a clean tree.
@@ -141,17 +145,17 @@ the mark:
 ### `internal/review`
 
 **Owns** one repository's diff and everything derived from it.
-[`Review`](../internal/review/review.go#L25) holds `Dir`, `Base` (default `HEAD`), `Target`
+[`Review`](../internal/review/review.go#L23) holds `Dir`, `Base` (default `HEAD`), `Target`
 (nil means the working tree) and the ignore globs.
 
-- [`Regenerate`](../internal/review/review.go#L47) re-diffs and drops the per-generation caches.
+- [`Regenerate`](../internal/review/review.go#L45) re-diffs and drops the per-generation caches.
   If the directory is not a repository, the review is empty rather than an error (`NoRepo`).
-- [`WorkText`](../internal/review/review.go#L81) and [`HeadText`](../internal/review/review.go#L99)
+- [`WorkText`](../internal/review/review.go#L79) and [`HeadText`](../internal/review/review.go#L97)
   return the two sides of a file, read on demand and cached for one generation.
-- [`Runs`](../internal/review/review.go#L113) is syntax colour, cached by path and content hash.
+- [`Runs`](../internal/review/review.go#L111) is syntax colour, cached by path and content hash.
   The cache survives one more generation, so an unchanged file is not lexed again.
-- [`Mark`](../internal/review/review.go#L136) and [`Unmark`](../internal/review/review.go#L146) set
-  and drop the mark. [`Fresh`](../internal/review/review.go#L165) returns a file's fresh rows.
+- [`Mark`](../internal/review/review.go#L134) and [`Unmark`](../internal/review/review.go#L144) set
+  and drop the mark. [`Fresh`](../internal/review/review.go#L163) returns a file's fresh rows.
 
 **Does not** know about comments, the wire or `.why/`.
 
@@ -318,7 +322,7 @@ should end on, and `internal/comments` tests run them.
 
 ### Mark and fresh rows
 
-1. In a worktree review, `m` sends `mark`. [`Review.Mark`](../internal/review/review.go#L136)
+1. In a worktree review, `m` sends `mark`. [`Review.Mark`](../internal/review/review.go#L134)
    snapshots each file's current text and the old lines already removed.
 2. After every regenerate, the core recomputes [`FreshRows`](../internal/checkpoint/mark.go#L48)
    for every file. `fresh` carries the per-file counts and the open file's row indexes.
