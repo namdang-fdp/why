@@ -14,6 +14,7 @@ import * as be from "@/bridge/client";
 import {
   cycleWorktree,
   refreshAll,
+  reopenReview,
   selectWorktree,
   setScope,
   openPr,
@@ -82,7 +83,7 @@ const GLOBAL = {
     save();
   },
   "C-s": submitReview,
-  R: () => refreshAll(true),
+  R: () => (get().reviewErr ? reopenReview() : refreshAll(true)),
   "/": () => {
     update({ search: true, pending: "" });
   },

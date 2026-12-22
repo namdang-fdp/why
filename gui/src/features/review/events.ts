@@ -58,10 +58,11 @@ export function onWire({ key, line }: Wire) {
     if (!m.ok) toast(m.why || "Could not save the comment");
   } else if (m.type === "fresh") onFresh(m);
   else if (m.type === "written") onWritten(m);
-  // From the app itself, not the child: the core speaks another protocol. Kept on screen, not only toasted.
+  // From the core when git fails, or from the app when the core died or speaks another protocol.
   else if (m.type === "error") {
-    update({ loading: false, plainErr: m.message, savingComment: false });
-    toast(m.message);
+    // The list that ends the error may be the one from before it.
+    raw.clear();
+    update({ loading: false, reviewErr: m.message, savingComment: false });
   }
 }
 
@@ -72,7 +73,7 @@ function onFiles(m: Extract<Incoming, { type: "files" }>) {
     view &&
     view.status !== "plain" &&
     !m.files.some((f) => f.path === view.path);
-  update({ loading: false, files: m.files });
+  update({ loading: false, reviewErr: "", files: m.files });
   if (first) {
     const n = new Map();
     for (const f of get().files)

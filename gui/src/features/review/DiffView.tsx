@@ -4,7 +4,9 @@ import { useLayoutEffect, useState } from "react";
 import { Copy, Check, Star, Bookmark } from "lucide-react";
 import { useApp } from "@/app/store";
 import { fileIcon } from "@/lib/icons";
+import { Button } from "@/components/ui/button";
 import { Totals } from "../workspace/Titlebar";
+import { reopenReview } from "../workspace/actions";
 import { Bug } from "@/components/Bug";
 import { Action } from "@/components/Controls";
 import { DiffRows } from "./DiffRows";
@@ -46,6 +48,7 @@ function FileActions({ path }: { path: string }) {
   );
 }
 export function DiffView() {
+  const reviewErr = useApp((s) => s.reviewErr);
   const { curPath, view, files, loading, plainErr, set, light } = useApp(
     useShallow(
       ({
@@ -106,7 +109,13 @@ export function DiffView() {
         <div id="lines">
           <div id="cursor" className="off" />
           <div id="drows" key={curPath} className="enter">
-            {view ? (
+            {reviewErr ? (
+              <div className="blank" role="alert">
+                <h1>This review could not be shown</h1>
+                <p>{reviewErr}</p>
+                <Button onClick={reopenReview}>Reopen review (R)</Button>
+              </div>
+            ) : view ? (
               <DiffRows view={view} split={split} />
             ) : loading || file ? (
               <div className="skels">

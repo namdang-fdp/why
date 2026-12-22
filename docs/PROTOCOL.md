@@ -311,7 +311,8 @@ The result of a `submit`.
 
 ### `error`, [`wire.Error`](../internal/wire/wire.go#L144)
 
-Why there is no review to show. The page shows `message` in place of the diff.
+Why there is no review to show. The page shows `message` in place of the diff, with a button that
+reopens the review, until the next `files`.
 
 | Field | Type | Meaning |
 |---|---|---|

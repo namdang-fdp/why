@@ -103,6 +103,8 @@ interface State {
   composerReply: number | null;
   freshGo: number;
   plainErr: string;
+  /** Why there is no review to show; the next file list clears it. */
+  reviewErr: string;
   pending: string;
   num: number;
   light: boolean;
@@ -146,6 +148,7 @@ export const useApp = create<State>(() => ({
   composerReply: null,
   freshGo: 0,
   plainErr: "",
+  reviewErr: "",
   pending: "",
   num: 0,
   light: false,

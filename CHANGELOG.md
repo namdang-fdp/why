@@ -48,6 +48,7 @@ All notable changes to WHY are listed here. The format follows
 - A review backend that stops is reported with its exit status and last error output instead of
   loading forever.
 - A message the review backend did not get is reported instead of dropped.
+- A review that cannot be shown says why in place of the diff, with a button (or `R`) to reopen it.
 
 ## [0.1.0] - 2026-12-16
 

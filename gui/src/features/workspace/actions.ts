@@ -47,6 +47,7 @@ function resetReview() {
     composerReply: null,
     freshGo: 0,
     plainErr: "",
+    reviewErr: "",
   });
   update({ fresh: { total: 0, files: {}, path: "", rows: new Set() } });
   update({ risk: new Map() });
@@ -74,8 +75,7 @@ export async function startReview() {
       target: r.target,
     })
     .catch((e) => {
-      update({ loading: false });
-      toast(String(e));
+      if (get().review === r) update({ loading: false, reviewErr: String(e) });
     });
   if (r.kind === "worktree")
     be.call("list_files", { worktree: r.cwd })
@@ -244,6 +244,13 @@ export async function openPr(p: PullRequest, again = false) {
   }
   await startReview();
   loadThreads();
+}
+
+// From the top, not only the core: a fork point or a PR ref may be what went missing.
+export function reopenReview() {
+  const r = get().review;
+  if (r?.kind === "pr") return openPr(r.pr, true);
+  return selectWorktree(r?.key);
 }
 
 export const setScope = (scope: string) => {
