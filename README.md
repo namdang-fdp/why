@@ -41,7 +41,7 @@ Linux, x86_64.
 
 Every release file has a build provenance attestation. Check a download with
 `gh attestation verify <file> --repo namdang-fdp/why`. The `why` CLI alone
-(Linux and macOS) is in the same release as `why_<version>_<os>_<arch>.tar.gz`.
+(Linux) is in the same release as `why_<version>_<os>_<arch>.tar.gz`.
 
 ## Build
 

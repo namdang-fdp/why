@@ -23,6 +23,7 @@ All notable changes to WHY are listed here. The format follows
   (was `v`). Copying a line reference no longer has a key; its button in the file header stays.
 - Review protocol 2: a note on a removed line gives its old-side line number. App and core must
   be updated together.
+- Releases are Linux only for now: the `why` CLI is no longer built for macOS.
 - Keep keyboard focus inside open dialogs and support arrow keys in segmented controls.
 
 ### Fixed
