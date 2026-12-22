@@ -36,6 +36,8 @@ All notable changes to WHY are listed here. The format follows
 - Copy checks each clipboard tool's exit code and falls through to the next one (`wl-copy`,
   `xclip`, `xsel`, `pbcopy`). Copying the review marks its comments sent only after the copy
   worked: `submit` takes `hold`, and the new `copied` message confirms it.
+- A comment being written follows its line when the agent edits the file, and keeps the draft
+  when the line is gone.
 
 ## [0.1.0] - 2026-12-16
 

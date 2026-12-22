@@ -5,6 +5,7 @@ import type { Line, Incoming, Wire } from "@/bridge/client";
 import { loadRisk } from "./risk";
 import { raw, cursors, ancestors, openFile, openPlain } from "./files";
 import { reveal } from "./cursor";
+import { follow } from "./follow";
 let extra: number;
 let copyNext = false;
 export function requestCopy() {
@@ -121,10 +122,11 @@ function onFile(m: Extract<Incoming, { type: "file" }>) {
   }
   update({ view: m });
   if (get().composer != null) {
-    update({ composer: drafting ? m.lines.findIndex(same(drafting)) : -1 });
+    update({ composer: drafting ? follow(m.lines, drafting) : -1 });
     if (get().composer! < 0) {
-      update({ composer: null, draft: "", focus: "diff" });
-      toast("That line moved");
+      // The draft stays: ␣c on another line picks it up.
+      update({ composer: null, focus: "diff" });
+      toast("That line changed. Your draft is kept: ␣c to place it");
     }
   }
   update({
