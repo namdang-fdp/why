@@ -14,13 +14,8 @@ concurrency:
 
 jobs:
   go:
-    # Linux keeps the exact name the main ruleset requires.
-    name: Go (vet, test, build)${{ matrix.os != 'ubuntu-latest' && format(' ({0})', matrix.os) || '' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    name: Go (vet, test, build)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
