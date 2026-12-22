@@ -31,8 +31,8 @@ struct Wire {
 }
 
 /// The wire protocol this app speaks. `why __review` says which one it speaks
-/// in its first line: `{"type":"hello","protocol":1,"version":"0.1.0"}`.
-const PROTOCOL: u64 = 1;
+/// in its first line: `{"type":"hello","protocol":2,"version":"0.1.0"}`.
+const PROTOCOL: u64 = 2;
 
 /// The child's first line must be a hello in our protocol. No line, or a first
 /// line that is not a hello, is a core from before the handshake: protocol 0.
@@ -140,8 +140,8 @@ mod tests {
 
     #[test]
     fn check_hello_wants_our_protocol() {
-        assert!(check_hello(Some(r#"{"type":"hello","protocol":1,"version":"0.1.0"}"#)).is_ok());
-        assert_eq!(check_hello(Some(r#"{"type":"hello","protocol":2,"version":"0.9.0"}"#)).unwrap_err(), "WHY app expects protocol 1, core speaks 2: update both");
+        assert!(check_hello(Some(r#"{"type":"hello","protocol":2,"version":"0.1.1"}"#)).is_ok());
+        assert_eq!(check_hello(Some(r#"{"type":"hello","protocol":1,"version":"0.1.0"}"#)).unwrap_err(), "WHY app expects protocol 2, core speaks 1: update both");
         // A core from before the handshake starts with files, or says nothing at all.
         assert!(check_hello(Some(r#"{"type":"files","repo":"/r","files":[]}"#)).unwrap_err().contains("core speaks 0"));
         assert!(check_hello(Some("not json")).unwrap_err().contains("core speaks 0"));

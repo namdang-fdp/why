@@ -39,6 +39,7 @@ var (
 	errNoFile        = errors.New("that file is no longer in the review")
 	errNoLine        = errors.New("that line is no longer in the diff")
 	errNothingToSend = errors.New("no comments to send")
+	errTwoTrees      = errors.New("comments on two trees stay in the app")
 )
 
 type session struct {
@@ -76,7 +77,8 @@ func RunScoped(dir string, cfg config.Config, version, base, target string, in i
 		s.rv.Target = &target
 	}
 	s.notes = &comments.Store{}
-	if b, err := os.ReadFile(filepath.Join(dir, notesFile)); err == nil {
+	// The store belongs to the working tree: two trees would mark its comments stale.
+	if b, err := os.ReadFile(filepath.Join(dir, notesFile)); err == nil && target == "" {
 		s.notes = comments.Read(b)
 	}
 
@@ -289,6 +291,16 @@ func (s *session) comment(path string, newNo, oldNo uint32, body string, send bo
 	}
 	next := s.notes.Clone()
 	id := next.Add(path, line, body, anchor, newNo == 0)
+	if newNo == 0 {
+		c := next.Find(id)
+		c.Old = oldNo
+		for _, l := range f.Lines {
+			if l.Kind == diff.Del && l.Old == oldNo {
+				c.Gone = l.Text
+				break
+			}
+		}
+	}
 	var said string
 	if send {
 		next.Find(id).State = comments.Sent
@@ -299,6 +311,28 @@ func (s *session) comment(path string, newNo, oldNo uint32, body string, send bo
 		return 0, "", fmt.Errorf("could not save the comment: %w", err)
 	}
 	return id, said, nil
+}
+
+// removedRow is the old-side number of the deleted line c was written on, or 0
+// when the diff no longer shows it: the note then sits on its surviving line.
+func removedRow(f *diff.File, c comments.Comment) uint32 {
+	if !c.Removed || c.Gone == "" {
+		return 0
+	}
+	var best uint32
+	for _, l := range f.Lines {
+		if l.Kind == diff.Del && l.Text == c.Gone && (best == 0 || gap(l.Old, c.Old) < gap(best, c.Old)) {
+			best = l.Old
+		}
+	}
+	return best
+}
+
+func gap(a, b uint32) uint32 {
+	if a > b {
+		return a - b
+	}
+	return b - a
 }
 
 func hunkOfRemoved(f *diff.File, oldNo uint32) *diff.Hunk {
@@ -355,6 +389,9 @@ func (s *session) submit(hold bool) (string, int, error) {
 
 func (s *session) save(next *comments.Store) error {
 	if next.Dirty {
+		if s.rv.Target != nil {
+			return errTwoTrees
+		}
 		if err := s.writeState(notesFile, comments.Write(next)); err != nil {
 			return err
 		}
@@ -450,7 +487,11 @@ func (s *session) sendFile() {
 	notes := []wire.Note{}
 	for _, c := range s.notes.Items() {
 		if c.Path == f.Path() {
-			notes = append(notes, wire.Note{ID: c.ID, Line: c.Line, Body: c.Body, State: string(c.State), Removed: c.Removed})
+			n := wire.Note{ID: c.ID, Line: c.Line, Body: c.Body, State: string(c.State)}
+			if old := removedRow(f, c); old != 0 {
+				n.Line, n.Removed = old, true
+			}
+			notes = append(notes, n)
 		}
 	}
 	wire.Write(s.out, wire.FileView{Type: "file", Path: f.Path(), Status: f.Status, Lines: lines, Hunks: hunks, Notes: notes})

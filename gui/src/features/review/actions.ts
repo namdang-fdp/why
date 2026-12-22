@@ -103,7 +103,7 @@ export function commentHere(on: boolean) {
     return toast("Not in the diff");
   if (!on) update({ composerReply: null });
   update({ composer: on ? get().cur : null, visual: null });
-  update({ focus: on ? "insert" : "diff", draft: "" });
+  update({ focus: on ? "insert" : "diff", draft: on ? get().draft : "" });
 
   if (on) reveal(false);
 }

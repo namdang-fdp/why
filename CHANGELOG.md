@@ -21,6 +21,8 @@ All notable changes to WHY are listed here. The format follows
 
 - Keys: `Space y` copies all comments for the agent (was `Space Y`), and `x` marks a file viewed
   (was `v`). Copying a line reference no longer has a key; its button in the file header stays.
+- Review protocol 2: a note on a removed line gives its old-side line number. App and core must
+  be updated together.
 - Keep keyboard focus inside open dialogs and support arrow keys in segmented controls.
 
 ### Fixed
@@ -36,6 +38,10 @@ All notable changes to WHY are listed here. The format follows
 - Copy checks each clipboard tool's exit code and falls through to the next one (`wl-copy`,
   `xclip`, `xsel`, `pbcopy`). Copying the review marks its comments sent only after the copy
   worked: `submit` takes `hold`, and the new `copied` message confirms it.
+- A comment being written follows its line when the agent edits the file, and keeps the draft
+  when the line is gone.
+- Opening a pull request review no longer marks the worktree's comments stale.
+- Comments on removed lines show on their line and can be deleted.
 
 ## [0.1.0] - 2026-12-16
 
