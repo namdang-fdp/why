@@ -7,8 +7,6 @@ package review
 import (
 	"errors"
 	"hash/fnv"
-	"os"
-	"path/filepath"
 	"strconv"
 
 	"github.com/namdang-fdp/why/internal/checkpoint"
@@ -77,7 +75,7 @@ func (r *Review) Find(path string) *diff.File {
 	return nil
 }
 
-// WorkText is the right side of path: the file on disk, or its blob at Target.
+// WorkText is the right side of path: the file on disk (a symlink as its target's name), or its blob at Target.
 func (r *Review) WorkText(path string) (string, bool) {
 	if s, ok := r.work[path]; ok {
 		return s.text, s.ok
@@ -87,7 +85,7 @@ func (r *Review) WorkText(path string) (string, bool) {
 		if r.Target != nil {
 			b, ok := gitx.Show(r.Dir, *r.Target, path)
 			s = side{string(b), ok}
-		} else if b, err := os.ReadFile(filepath.Join(r.Dir, path)); err == nil {
+		} else if b, err := gitx.ReadWorking(r.Dir, path); err == nil {
 			s = side{string(b), true}
 		}
 	}

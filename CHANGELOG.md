@@ -46,6 +46,8 @@ All notable changes to WHY are listed here. The format follows
 - Paths are right whatever `diff.noprefix` or `diff.mnemonicPrefix` says in the git config.
 - File names with a quote, a backslash or a control character show as they are, and so does a
   mode change on a path that contains ` b/`.
+- A symlink shows its target's path, as in git. The core no longer reads the file it points to,
+  which could be outside the repository, and links to a folder or to nothing are listed.
 
 ## [0.1.0] - 2026-12-16
 

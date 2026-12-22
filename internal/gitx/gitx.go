@@ -109,7 +109,7 @@ func untracked(dir string, ignore []string) ([]diff.File, error) {
 		if rel == "" {
 			continue
 		}
-		b, err := os.ReadFile(filepath.Join(dir, rel))
+		b, err := ReadWorking(dir, rel)
 		if err != nil {
 			continue // gone between the listing and the read
 		}
@@ -139,6 +139,21 @@ func synthesiseAdd(path, text string) diff.File {
 	return f
 }
 
+// ReadWorking is path on disk as git sees it: a symlink is its target's name,
+// never the target's content, which may be outside the repository.
+func ReadWorking(dir, path string) ([]byte, error) {
+	p := filepath.Join(dir, path)
+	st, err := os.Lstat(p)
+	if err != nil {
+		return nil, err
+	}
+	if st.Mode()&os.ModeSymlink != 0 {
+		target, err := os.Readlink(p)
+		return []byte(target), err
+	}
+	return os.ReadFile(p)
+}
+
 // Show is the bytes of path at ref; false when the ref or the path is absent.
 func Show(dir, ref, path string) ([]byte, bool) {
 	out, err := Run(dir, "show", ref+":"+path)
@@ -162,7 +177,7 @@ func StatusSignature(dir string) (string, error) {
 		if len(entry) < 4 || entry[2] != ' ' {
 			continue // the branch line, or the old name after a rename
 		}
-		if st, err := os.Stat(filepath.Join(dir, entry[3:])); err == nil {
+		if st, err := os.Lstat(filepath.Join(dir, entry[3:])); err == nil {
 			fmt.Fprintf(h, "%d:%d;", st.Size(), st.ModTime().UnixNano())
 		}
 	}

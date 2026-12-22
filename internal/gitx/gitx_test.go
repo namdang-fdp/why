@@ -4,6 +4,8 @@ package gitx
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -181,5 +183,42 @@ func TestDiffQuotedPath(t *testing.T) {
 		if files[i].OldPath != n || files[i].NewPath != n {
 			t.Errorf("got %q -> %q, want %q", files[i].OldPath, files[i].NewPath, n)
 		}
+	}
+}
+
+func TestUntrackedSymlinkShowsItsTarget(t *testing.T) {
+	dir := testrepo.New(t)
+	testrepo.Write(t, dir, "seed", "s\n")
+	testrepo.Commit(t, dir)
+	links := []struct{ name, target string }{{"dangling", "/nonexistent"}, {"dir", "/etc"}, {"file", "/etc/passwd"}}
+	for _, l := range links {
+		if err := os.Symlink(l.target, filepath.Join(dir, l.name)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	files, err := DiffWorking(dir, "HEAD", nil)
+	if err != nil || len(files) != len(links) {
+		t.Fatalf("%+v %v", files, err)
+	}
+	for i, l := range links {
+		if f := files[i]; f.Path() != l.name || f.Status != "added" || len(f.Lines) != 1 || f.Lines[0].Text != l.target {
+			t.Errorf("%s: %+v", l.name, f)
+		}
+	}
+}
+
+func TestStatusSignatureChangesOnSymlinkRetarget(t *testing.T) {
+	dir := testrepo.New(t)
+	link := filepath.Join(dir, "link")
+	if err := os.Symlink("/nonexistent/1", link); err != nil {
+		t.Fatal(err)
+	}
+	s1, _ := StatusSignature(dir)
+	os.Remove(link)
+	if err := os.Symlink("/nonexistent/two", link); err != nil {
+		t.Fatal(err)
+	}
+	if s2, _ := StatusSignature(dir); s1 == s2 {
+		t.Fatal("signature did not change when a dangling link moved")
 	}
 }
