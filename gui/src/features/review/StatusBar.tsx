@@ -7,6 +7,7 @@ import { openHelp } from "@/app/dialogActions";
 export function StatusBar() {
   const {
     cur,
+    visual,
     view,
     focus,
     worktrees,
@@ -21,6 +22,7 @@ export function StatusBar() {
     useShallow(
       ({
         cur,
+        visual,
         view,
         focus,
         worktrees,
@@ -34,6 +36,7 @@ export function StatusBar() {
         saved,
       }) => ({
         cur,
+        visual,
         view,
         focus,
         worktrees,
@@ -57,7 +60,9 @@ export function StatusBar() {
       : search
         ? ["SEARCH", "ins"]
         : focus === "diff"
-          ? [view?.status === "plain" ? "VIEW" : "NORMAL", ""]
+          ? visual != null
+            ? ["VISUAL", "ins"]
+            : [view?.status === "plain" ? "VIEW" : "NORMAL", ""]
           : [focus.toUpperCase(), "foc"];
   return (
     <footer id="status">

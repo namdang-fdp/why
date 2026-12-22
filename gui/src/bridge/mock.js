@@ -28,7 +28,7 @@ export async function mockInvoke(cmd, a) {
     );
   switch (cmd) {
     case "startup":
-      return { arg: location.hash === "#repo" ? m.repo : null, state: {} };
+      return { arg: location.hash === "#repo" ? m.repo : null, state: {}, warning: null };
     case "repo_of":
       return {
         repo: m.repo,
@@ -76,7 +76,7 @@ export async function mockInvoke(cmd, a) {
     case "finish_pr":
       await lag(300);
       mock.finished = a;
-      return "ok";
+      return `${a.remarks.length} inline`;
     case "stale_worktrees":
       await lag(200);
       return {
@@ -211,6 +211,7 @@ export async function mockInvoke(cmd, a) {
           }
         }
       }
+      if (msg.type === "copied") mock.copiedReview = msg.path;
       if (msg.type === "submit")
         emit(w, {
           type: "written",

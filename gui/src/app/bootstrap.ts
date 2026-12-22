@@ -7,7 +7,7 @@ import { loadIcons } from "@/lib/icons";
 import { onWire as receive } from "@/features/review/events";
 import { openPath, refreshAll } from "@/features/workspace/actions";
 export async function bootstrap(mount: () => void) {
-  const [, unsubscribe, { arg, state }] = await Promise.all([
+  const [, unsubscribe, { arg, state, warning }] = await Promise.all([
     loadIcons(),
     onWire(receive),
     call("startup"),
@@ -42,5 +42,6 @@ export async function bootstrap(mount: () => void) {
       dark.removeEventListener("change", applySettings);
     });
   mount();
+  if (warning) toast(warning, { duration: Infinity });
   if (arg) await openPath(arg).catch((e) => toast(String(e)));
 }

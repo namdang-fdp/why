@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useApp, save, get, closeOverlay } from "@/app/store";
 import { drafts, draftKey } from "./files";
 import { loadThreads } from "../workspace/actions";
+import { posted } from "./posted";
 export function Finish() {
   const [busy, setBusy] = useState(false);
   const { review, repo } = useApp();
@@ -40,7 +41,7 @@ export function Finish() {
         setBusy(true);
         const key = draftKey();
         try {
-          await call("finish_pr", {
+          const how = await call("finish_pr", {
             repo,
             number: pr.number,
             headOid: pr.headRefOid,
@@ -55,7 +56,7 @@ export function Finish() {
             closeOverlay();
             loadThreads();
           }
-          toast("Review posted");
+          toast(posted(how));
         } catch (e) {
           setBusy(false);
           toast(String(e));

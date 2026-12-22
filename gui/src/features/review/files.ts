@@ -22,6 +22,7 @@ export function openFile(
     cursors.set(get().review!.key + "\0" + get().view!.path, get().cur);
   update({
     curPath: path,
+    visual: null,
     composer: null,
     draft: "",
     plainErr: "",

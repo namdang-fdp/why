@@ -9,7 +9,22 @@ export const rowPx = () =>
   parseFloat(
     getComputedStyle(document.documentElement).getPropertyValue("--row"),
   ) || 20;
+/** Marks the selected lines. React does not own data-vis, so moving the cursor re-renders no row. */
+function placeSelection() {
+  const { visual, cur } = get();
+  document
+    .querySelectorAll("#drows [data-vis]")
+    .forEach((e) => e.removeAttribute("data-vis"));
+  if (visual == null) return;
+  const lo = Math.min(visual, cur),
+    hi = Math.max(visual, cur);
+  document.querySelectorAll<HTMLElement>("#drows [data-i]").forEach((e) => {
+    const i = Number(e.dataset.i);
+    if (i >= lo && i <= hi) e.setAttribute("data-vis", "");
+  });
+}
 export function placeCursor(snap = false) {
+  placeSelection();
   const c = $("#cursor"),
     e = document.querySelector<HTMLElement>(`#drows [data-i="${get().cur}"]`),
     row = e?.closest<HTMLElement>(".row") || e;

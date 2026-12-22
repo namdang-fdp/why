@@ -5,6 +5,7 @@ import * as be from "@/bridge/client";
 import { drafts, prNotes, setDrafts, openFile, viewNotes } from "./files";
 import { moveTo, reveal } from "./cursor";
 import { copy, requestCopy } from "./events";
+import { selectedCode } from "./visual";
 export const markNow = () =>
   get().review?.kind === "worktree"
     ? (be.send({ type: "mark" }), toast("Marked"))
@@ -52,6 +53,20 @@ export function jumpRisk(dir: number) {
 }
 
 // ---------- hand it on ----------
+export function toggleVisual() {
+  const { visual, view, cur } = get();
+  if (view?.lines.length) update({ visual: visual == null ? cur : null });
+}
+export async function copySelection() {
+  const { visual, view, cur } = get();
+  if (visual == null || !view) return toast("Select lines with v first");
+  const code = selectedCode(view.lines, visual, cur);
+  const left = Math.abs(cur - visual) + 1 - code.length;
+  const said = `Copied ${code.length} line${code.length === 1 ? "" : "s"}${left ? `, without ${left} removed` : ""}`;
+  // A failed copy keeps the selection, to try again.
+  if ((await copy(code.join("\n"), said)) && get().visual === visual)
+    update({ visual: null });
+}
 export function copyRef() {
   const l = get().view?.lines[get().cur];
   if (!l) return;
@@ -87,7 +102,7 @@ export function commentHere(on: boolean) {
   if (on && (!get().view?.lines.length || get().view!.status === "plain"))
     return toast("Not in the diff");
   if (!on) update({ composerReply: null });
-  update({ composer: on ? get().cur : null });
+  update({ composer: on ? get().cur : null, visual: null });
   update({ focus: on ? "insert" : "diff", draft: "" });
 
   if (on) reveal(false);

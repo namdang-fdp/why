@@ -50,7 +50,7 @@ const HELP = [
       ["␣c", "comment"],
       ["␣dc", "delete comment"],
       ["m M", "mark, drop"],
-      ["v", "viewed"],
+      ["x", "viewed"],
       ["␣r", "reply"],
       ["⌃s", "write or finish"],
     ],
@@ -58,8 +58,9 @@ const HELP = [
   [
     "Share",
     [
-      ["␣y", "copy reference"],
-      ["␣Y", "copy review"],
+      ["v", "select lines"],
+      ["y", "copy selection"],
+      ["␣y", "copy all comments"],
       ["gf", "open in editor"],
       ["␣dw", "clean worktrees"],
     ],

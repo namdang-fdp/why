@@ -35,8 +35,9 @@ import {
   jumpFresh,
   jumpRisk,
   commentHere,
-  copyRef,
   copyReview,
+  copySelection,
+  toggleVisual,
   openEditor,
   replyHere,
   deleteCommentHere,
@@ -61,8 +62,7 @@ const GLOBAL = {
   "?": openHelp,
   "␣w": openWorktrees,
   "␣dw": () => openCleanup(),
-  "␣y": copyRef,
-  "␣Y": copyReview,
+  "␣y": copyReview,
   gf: openEditor,
   "␣e": () => setFocus("tree"),
   "␣o": toDiff,
@@ -109,7 +109,9 @@ const DIFF = {
   M: dropMark,
   "]m": () => jumpFresh(1),
   "[m": () => jumpFresh(-1),
-  v: () => toggleViewed(get().curPath),
+  v: toggleVisual,
+  y: copySelection,
+  x: () => toggleViewed(get().curPath),
   "]u": () => jumpUnviewed(1),
   "[u": () => jumpUnviewed(-1),
   "]r": () => jumpRisk(1),
@@ -120,7 +122,9 @@ const DIFF = {
   n: () => searchStep(1),
   N: () => searchStep(-1),
   Escape: () => {
-    if (get().q) {
+    if (get().visual != null) {
+      update({ visual: null });
+    } else if (get().q) {
       update({ q: "" });
     }
   },
@@ -187,7 +191,7 @@ function listKeys() {
     zc: () => fold(false),
     o: act,
     Escape: toDiff,
-    v: () => f === "tree" && toggleViewed(rows[get().tcur]?.path),
+    x: () => f === "tree" && toggleViewed(rows[get().tcur]?.path),
     dd: () => f === "worktrees" && cleanOne(get().worktrees[get().wcur]),
   };
 }

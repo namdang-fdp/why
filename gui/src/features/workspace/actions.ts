@@ -36,6 +36,7 @@ function resetReview() {
     view: null,
     curPath: null,
     cur: 0,
+    visual: null,
     composer: null,
     search: false,
     draft: "",

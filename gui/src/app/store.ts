@@ -72,6 +72,8 @@ interface State {
   view: FileView | null;
   curPath: string | null;
   cur: number;
+  /** Where visual mode started; the selection runs from here to cur. */
+  visual: number | null;
   want: { path: string; line: number; old?: boolean } | null;
   treeMode: string;
   open: Set<string>;
@@ -119,6 +121,7 @@ export const useApp = create<State>(() => ({
   view: null,
   curPath: null,
   cur: 0,
+  visual: null,
   want: null,
   treeMode: "changed",
   open: new Set(),

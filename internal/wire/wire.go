@@ -18,6 +18,7 @@ type Inbound struct {
 	New  uint32  `json:"new"`
 	Old  uint32  `json:"old"`
 	ID   *uint32 `json:"id"`
+	Hold bool    `json:"hold"`
 }
 
 var ErrMalformed = errors.New("malformed message")
