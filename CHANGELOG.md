@@ -44,6 +44,8 @@ All notable changes to WHY are listed here. The format follows
 - Opening a pull request review no longer marks the worktree's comments stale.
 - Comments on removed lines show on their line and can be deleted.
 - Paths are right whatever `diff.noprefix` or `diff.mnemonicPrefix` says in the git config.
+- File names with a quote, a backslash or a control character show as they are, and so does a
+  mode change on a path that contains ` b/`.
 
 ## [0.1.0] - 2026-12-16
 

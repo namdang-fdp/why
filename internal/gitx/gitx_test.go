@@ -162,3 +162,24 @@ func TestDiffPathsIgnorePrefixConfig(t *testing.T) {
 		})
 	}
 }
+
+func TestDiffQuotedPath(t *testing.T) {
+	dir := testrepo.New(t)
+	names := []string{"a\"b.txt", "tab\there.txt", "é.txt"}
+	for _, n := range names {
+		testrepo.Write(t, dir, n, "1\n")
+	}
+	testrepo.Commit(t, dir)
+	for _, n := range names {
+		testrepo.Write(t, dir, n, "2\n")
+	}
+	files, err := DiffWorking(dir, "HEAD", nil)
+	if err != nil || len(files) != len(names) {
+		t.Fatalf("%+v %v", files, err)
+	}
+	for i, n := range names {
+		if files[i].OldPath != n || files[i].NewPath != n {
+			t.Errorf("got %q -> %q, want %q", files[i].OldPath, files[i].NewPath, n)
+		}
+	}
+}

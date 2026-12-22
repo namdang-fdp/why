@@ -77,7 +77,8 @@ required fields per type), [`Protocol`](../internal/wire/wire.go#L57) and
 [`File.Path`](../internal/diff/diff.go#L45) is the name the review uses: the old name for a deleted
 file.
 
-**Does not** run git or read files. Strings point into the input text.
+**Does not** run git or read files. Strings point into the input text, except a path that git
+quoted: that one is decoded.
 
 ### `internal/gitx`
 

@@ -51,7 +51,7 @@ func (f *File) Path() string {
 
 var ErrHunkHeader = errors.New("malformed hunk header")
 
-// Parse reads unified diff text. Strings point into text; nothing is copied.
+// Parse reads unified diff text. Strings point into text, except a path git quoted.
 func Parse(text string) ([]File, error) {
 	var files []File
 	var cur *File
@@ -71,8 +71,9 @@ func Parse(text string) ([]File, error) {
 			files = append(files, File{Status: "modified"})
 			cur = &files[len(files)-1]
 			inHunk = false
-			if i := strings.Index(rest, " b/"); i >= 0 {
-				cur.OldPath, cur.NewPath = stripPrefix(rest[:i]), stripPrefix(rest[i+1:])
+			// Both halves are the same name; a rename's own lines override this.
+			if i := len(rest) / 2; i > 0 && rest[i] == ' ' {
+				cur.OldPath, cur.NewPath = stripPrefix(unquote(rest[:i])), stripPrefix(unquote(rest[i+1:]))
 			}
 			continue
 		}
@@ -85,13 +86,13 @@ func Parse(text string) ([]File, error) {
 			if arg := strings.TrimRight(line[4:], "\t"); arg == "/dev/null" {
 				cur.Status = "added"
 			} else {
-				cur.OldPath = stripPrefix(arg)
+				cur.OldPath = stripPrefix(unquote(arg))
 			}
 		case strings.HasPrefix(line, "+++ ") && !inHunk:
 			if arg := strings.TrimRight(line[4:], "\t"); arg == "/dev/null" {
 				cur.Status = "deleted"
 			} else {
-				cur.NewPath = stripPrefix(arg)
+				cur.NewPath = stripPrefix(unquote(arg))
 			}
 		case strings.HasPrefix(line, "index ") && !inHunk:
 			if a, b, ok := strings.Cut(line[6:], ".."); ok {
@@ -101,9 +102,9 @@ func Parse(text string) ([]File, error) {
 		case strings.HasPrefix(line, "Binary files "):
 			cur.Status = "binary"
 		case strings.HasPrefix(line, "rename from "):
-			cur.OldPath, cur.Status = line[len("rename from "):], "renamed"
+			cur.OldPath, cur.Status = unquote(line[len("rename from "):]), "renamed"
 		case strings.HasPrefix(line, "rename to "):
-			cur.NewPath, cur.Status = line[len("rename to "):], "renamed"
+			cur.NewPath, cur.Status = unquote(line[len("rename to "):]), "renamed"
 		case strings.HasPrefix(line, "@@"):
 			h, err := parseHunkHeader(line)
 			if err != nil {
@@ -146,6 +147,16 @@ func Parse(text string) ([]File, error) {
 		}
 	}
 	return files, nil
+}
+
+// unquote decodes a name git wrote as a C string, whose escapes Go shares.
+func unquote(p string) string {
+	if strings.HasPrefix(p, `"`) {
+		if s, err := strconv.Unquote(p); err == nil {
+			return s
+		}
+	}
+	return p
 }
 
 func stripPrefix(p string) string {
