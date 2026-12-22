@@ -139,3 +139,26 @@ func TestStatusSignatureChangesOnCleanCommit(t *testing.T) {
 		t.Fatal("signature did not change when HEAD moved on a clean tree")
 	}
 }
+
+func TestDiffPathsIgnorePrefixConfig(t *testing.T) {
+	for _, key := range []string{"diff.noprefix", "diff.mnemonicPrefix"} {
+		t.Run(key, func(t *testing.T) {
+			dir := testrepo.New(t)
+			testrepo.Git(t, dir, "config", key, "true")
+			testrepo.Write(t, dir, "a/x.txt", "1\n")
+			testrepo.Write(t, dir, "b/x.txt", "1\n")
+			testrepo.Commit(t, dir)
+			testrepo.Write(t, dir, "a/x.txt", "2\n")
+			testrepo.Write(t, dir, "b/x.txt", "2\n")
+			files, err := DiffWorking(dir, "HEAD", nil)
+			if err != nil || len(files) != 2 {
+				t.Fatalf("%+v %v", files, err)
+			}
+			for i, want := range []string{"a/x.txt", "b/x.txt"} {
+				if files[i].OldPath != want || files[i].NewPath != want {
+					t.Errorf("got %q -> %q, want %q", files[i].OldPath, files[i].NewPath, want)
+				}
+			}
+		})
+	}
+}

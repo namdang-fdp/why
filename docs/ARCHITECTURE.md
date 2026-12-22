@@ -90,6 +90,7 @@ file.
   untracked files as synthesized `added` files: a file with a NUL byte in its first 8000 bytes
   counts as binary. In a repository with no commit, it falls back to `--cached`.
 - [`DiffAt`](../internal/gitx/gitx.go#L93) diffs two trees.
+  Both force the `a/` and `b/` prefixes, so the user's git config cannot change the paths.
 - [`Show`](../internal/gitx/gitx.go#L143) is `git show ref:path`.
 - [`StatusSignature`](../internal/gitx/gitx.go#L152) is a hash of
   `git status --porcelain=v1 -z --branch --untracked-files=all`, plus the size and mtime of every

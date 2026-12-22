@@ -43,6 +43,7 @@ All notable changes to WHY are listed here. The format follows
   when the line is gone.
 - Opening a pull request review no longer marks the worktree's comments stale.
 - Comments on removed lines show on their line and can be deleted.
+- Paths are right whatever `diff.noprefix` or `diff.mnemonicPrefix` says in the git config.
 
 ## [0.1.0] - 2026-12-16
 

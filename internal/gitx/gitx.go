@@ -54,7 +54,7 @@ func pathspec(ignore []string) []string {
 
 func gitDiff(dir string, ignore []string, refs ...string) ([]diff.File, error) {
 	args := append([]string{"diff"}, refs...)
-	args = append(args, "--no-color", "--no-ext-diff", "--find-renames", "-U3")
+	args = append(args, "--no-color", "--no-ext-diff", "--find-renames", "-U3", "--src-prefix=a/", "--dst-prefix=b/")
 	out, err := Run(dir, append(args, pathspec(ignore)...)...)
 	if err != nil {
 		return nil, err
