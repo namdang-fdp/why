@@ -52,7 +52,7 @@ The core's first line is always a `hello`, flushed before the first diff runs
 ([`reviewer.go:85`](../internal/reviewer/reviewer.go#L85)):
 
 ```json
-{"type":"hello","protocol":1,"version":"0.1.0"}
+{"type":"hello","protocol":2,"version":"0.1.0"}
 ```
 
 | Field | Type | Meaning |
@@ -67,7 +67,7 @@ the line is missing, is not a hello, or names a different protocol than the app'
 sends the page a single error line instead of the review, and stops forwarding:
 
 ```json
-{"type":"error","message":"WHY app expects protocol 1, core speaks 0: update both"}
+{"type":"error","message":"WHY app expects protocol 2, core speaks 0: update both"}
 ```
 
 The app makes this `error` line itself; the core never sends one. The page shows its `message` in
@@ -242,10 +242,10 @@ The open file's diff rows, with colour and comments.
 | `hunks[].at` | uint32 | Index into `lines` where a hunk starts |
 | `hunks[].section` | string | The text after the `@@` header (often the enclosing function) |
 | `notes[].id` | uint32 | Comment id |
-| `notes[].line` | uint32 | New-side line it sits on, 1-based |
+| `notes[].line` | uint32 | Line it sits on, 1-based: the old side when `removed`, else the new side |
 | `notes[].body` | string | The comment |
 | `notes[].state` | string | `open`, `sent` or `stale` |
-| `notes[].removed` | bool | Written against a removed line |
+| `notes[].removed` | bool | Sits on a `del` row. A comment on a removed line the diff no longer shows has `false` and its surviving new-side line |
 
 ```json
 {"type":"file","path":"src/retry.zig","status":"modified","lines":[{"kind":"context","old":1,"new":1,"text":"const max = 3;","runs":[[0,5,4],[12,1,3]]},{"kind":"del","old":2,"new":0,"text":"fn retry() void {}","runs":[]},{"kind":"add","old":0,"new":2,"text":"fn retry(n: u32) void {}","runs":[]}],"hunks":[{"at":0,"section":""}],"notes":[{"id":1,"line":2,"body":"cap this?","state":"open","removed":false}]}

@@ -192,9 +192,26 @@ func TestCommentOnRemovedLine(t *testing.T) {
 	s.send(`{"type":"comment","path":"a.go","new":0,"old":3,"text":"gone","pane":""}`)
 	s.next("noted")
 	s.send(`{"type":"open","path":"a.go"}`)
-	// Lands on the hunk's first surviving line, "package a".
+	// Shown on the deleted row, old-side line 3, so the app can draw and delete it.
 	notes := s.next("file")["notes"].([]any)
-	if n := notes[0].(map[string]any); n["line"].(float64) != 1 || n["removed"] != true {
+	if n := notes[0].(map[string]any); n["line"].(float64) != 3 || n["removed"] != true {
+		t.Fatalf("%v", n)
+	}
+	s.send(`{"type":"uncomment","id":1}`)
+	if n := s.next("noted"); n["ok"] != true {
+		t.Fatalf("%v", n)
+	}
+}
+
+func TestRemovedCommentWithoutItsRowSitsOnSurvivingLine(t *testing.T) {
+	dir := repo(t)
+	// Written before the store kept the deleted line: only the surviving line is known.
+	testrepo.Write(t, dir, notesFile, `{"id":1,"line":1,"state":"open","path":"a.go","removed":true,"anchor":"package a","body":"gone"}`+"\n")
+	s := start(t, dir)
+	s.next("files")
+	s.send(`{"type":"open","path":"a.go"}`)
+	notes := s.next("file")["notes"].([]any)
+	if n := notes[0].(map[string]any); n["line"].(float64) != 1 || n["removed"] != false {
 		t.Fatalf("%v", n)
 	}
 }

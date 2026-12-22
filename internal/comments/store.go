@@ -27,6 +27,8 @@ type Comment struct {
 	State   State  `json:"state"`
 	Path    string `json:"path"`
 	Removed bool   `json:"removed,omitempty"` // about a deleted line
+	Old     uint32 `json:"old,omitempty"`     // the deleted line, 1-based on the base side
+	Gone    string `json:"gone,omitempty"`    // its text, to find it again on that side
 	Span    uint32 `json:"span,omitempty"`    // written only when > 1
 	Posted  bool   `json:"posted,omitempty"`
 	Anchor  string `json:"anchor"` // the line's text, for re-finding it

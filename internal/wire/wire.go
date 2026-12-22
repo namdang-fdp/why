@@ -54,7 +54,7 @@ func Parse(line []byte) (Inbound, error) {
 
 // Protocol is the version of this wire format. Bump it on any change an older
 // app would misread; the app refuses a core that speaks another one.
-const Protocol = 1
+const Protocol = 2
 
 // Hello is the first line the core writes, before anything else.
 type Hello struct {
