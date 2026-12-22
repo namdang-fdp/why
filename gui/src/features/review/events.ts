@@ -9,7 +9,8 @@ let extra: number;
 let copyNext = false;
 export function requestCopy() {
   copyNext = true;
-  be.send({ type: "submit", pane: "" });
+  // hold: the comments turn sent only once the copy worked (see onWritten).
+  be.send({ type: "submit", pane: "", hold: true });
 }
 export function resetSession() {
   copyNext = false;
@@ -48,7 +49,7 @@ export function onWire({ key, line }: Wire) {
   if (m.type === "files") onFiles(m);
   else if (m.type === "file") onFile(m);
   else if (m.type === "noted") {
-    if (m.op !== "uncomment" && get().savingComment) {
+    if (!m.op && get().savingComment) {
       update({ savingComment: false });
       if (m.ok && get().composer != null)
         update({ composer: null, composerReply: null, draft: "", focus: "diff" });
@@ -82,7 +83,7 @@ function onFiles(m: Extract<Incoming, { type: "files" }>) {
     });
   }
   if (gone) {
-    update({ view: null, curPath: null });
+    update({ view: null, curPath: null, visual: null });
   }
   if (!get().curPath) openFile(get().files[0]?.path);
 
@@ -105,12 +106,19 @@ function onFile(m: Extract<Incoming, { type: "file" }>) {
     reveal(true);
     return;
   }
-  const { view, cur, composer } = get();
+  const { view, cur, composer, visual } = get();
   const prev =
     view?.path === m.path && view.status !== "plain" ? view.lines[cur] : null;
   const drafting =
     composer != null && view?.path === m.path ? view.lines[composer] : null;
 
+  // The selection follows its lines; if an end is gone, so is the selection.
+  if (visual != null) {
+    const start = view?.lines[visual],
+      at = start ? m.lines.findIndex(same(start)) : -1;
+    const kept = at >= 0 && !!prev && m.lines.some(same(prev));
+    update({ visual: kept ? at : null });
+  }
   update({ view: m });
   if (get().composer != null) {
     update({ composer: drafting ? m.lines.findIndex(same(drafting)) : -1 });
@@ -168,12 +176,15 @@ async function onWritten(m: Extract<Incoming, { type: "written" }>) {
     );
   copyNext = false;
   if (!m.ok) return toast(m.why);
+  let copied = false;
   try {
-    copy(
+    copied = await copy(
       await be.call("read_file", { worktree: get().review!.cwd, path: m.path }),
       "Review copied",
     );
   } catch (e) {
     toast(String(e));
   }
+  if (copied) be.send({ type: "copied", path: m.path });
+  else toast(`Not copied: the review is in ${m.path}, its comments stay open`);
 }

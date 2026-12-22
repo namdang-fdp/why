@@ -68,10 +68,17 @@ pub fn pr_refs(repo: String, number: u32, base_ref: String, base_oid: String, he
 /// line outside the diff refuses the whole review) they go in the body instead.
 #[tauri::command(async)]
 pub fn finish_pr(repo: String, number: u32, head_oid: String, event: String, body: String, remarks: Vec<Remark>) -> Result<String, String> {
+    finish("gh", &repo, number, &head_oid, &event, &body, &remarks)
+}
+
+/// The review, posted with the gh at `gh`. Only a 422 is sent again: GitHub
+/// refused the whole review, so nothing is on the pull request yet. Any other
+/// failure may come after GitHub took it, and a second post would double it.
+fn finish(gh: &str, repo: &str, number: u32, head_oid: &str, event: &str, body: &str, remarks: &[Remark]) -> Result<String, String> {
     let post = |payload: serde_json::Value| -> Result<(), String> {
-        let mut child = Command::new("gh")
+        let mut child = Command::new(gh)
             .args(["api", "--method", "POST", &format!("repos/{{owner}}/{{repo}}/pulls/{number}/reviews"), "--input", "-"])
-            .current_dir(&repo)
+            .current_dir(repo)
             .stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::piped())
@@ -81,13 +88,19 @@ pub fn finish_pr(repo: String, number: u32, head_oid: String, event: String, bod
         let out = child.wait_with_output().map_err(|e| e.to_string())?;
         if out.status.success() { Ok(()) } else { Err(String::from_utf8_lossy(&out.stderr).trim().to_string()) }
     };
-    let first = post(review_payload(&head_oid, &event, &body, &remarks, true));
-    if first.is_ok() {
-        return Ok(format!("{} inline", remarks.len()));
+    match post(review_payload(head_oid, event, body, remarks, true)) {
+        Ok(()) => Ok(format!("{} inline", remarks.len())),
+        // gh prints "gh: <message> (HTTP 422)" for a refused request.
+        Err(e) if !remarks.is_empty() && e.contains("(HTTP 422)") => {
+            post(review_payload(head_oid, event, body, remarks, false))?;
+            Ok(IN_BODY.into())
+        }
+        Err(e) => Err(e),
     }
-    post(review_payload(&head_oid, &event, &body, &remarks, false))?;
-    Ok("in the body".into())
 }
+
+/// What finish_pr returns when the remarks went in the body; the page reads it.
+const IN_BODY: &str = "in the body";
 
 /// The request GitHub's review endpoint takes. Inline, each remark hangs on its
 /// line and side; otherwise every remark is appended to the body with its place.
@@ -176,6 +189,52 @@ pub fn reply_thread(repo: String, number: u32, root: u64, body: String) -> Resul
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A gh that logs each call to calls.log, then exits as `script` says.
+    fn fake_gh(script: &str) -> (std::path::PathBuf, std::path::PathBuf) {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = std::env::temp_dir().join(format!("why-gh-{}-{:?}", std::process::id(), std::thread::current().id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let gh = dir.join("gh");
+        std::fs::write(&gh, format!("#!/bin/sh\ncat >> \"{}/calls.log\"\necho >> \"{}/calls.log\"\n{script}\n", dir.display(), dir.display())).unwrap();
+        std::fs::set_permissions(&gh, std::fs::Permissions::from_mode(0o755)).unwrap();
+        (gh, dir)
+    }
+
+    fn calls(dir: &std::path::Path) -> Vec<String> {
+        std::fs::read_to_string(dir.join("calls.log")).unwrap_or_default().lines().map(String::from).collect()
+    }
+
+    fn remarks() -> Vec<Remark> {
+        vec![Remark { path: "a.zig".into(), line: 7, side: "RIGHT".into(), body: "why?".into() }]
+    }
+
+    #[test]
+    fn network_failure_after_post_is_not_posted_again() {
+        let (gh, dir) = fake_gh("echo 'Post \"https://api.github.com\": read: connection reset' >&2; exit 1");
+        let err = finish(gh.to_str().unwrap(), dir.to_str().unwrap(), 1, "abc", "APPROVE", "ok", &remarks()).unwrap_err();
+        assert!(err.contains("connection reset"));
+        assert_eq!(calls(&dir).len(), 1);
+    }
+
+    #[test]
+    fn refused_review_goes_in_the_body_once() {
+        // Refuses only the payload that carries inline comments.
+        let (gh, dir) = fake_gh("tail -n 1 \"$(dirname \"$0\")/calls.log\" | grep -q '\"comments\"' && { echo 'gh: Unprocessable Entity (HTTP 422)' >&2; exit 1; }; exit 0");
+        let how = finish(gh.to_str().unwrap(), dir.to_str().unwrap(), 1, "abc", "COMMENT", "sum", &remarks()).unwrap();
+        assert_eq!(how, IN_BODY);
+        let sent = calls(&dir);
+        assert_eq!(sent.len(), 2);
+        assert!(sent[0].contains("\"comments\"") && !sent[1].contains("\"comments\""));
+    }
+
+    #[test]
+    fn refused_twice_reports_the_error() {
+        let (gh, dir) = fake_gh("echo 'gh: Validation Failed (HTTP 422)' >&2; exit 1");
+        assert!(finish(gh.to_str().unwrap(), dir.to_str().unwrap(), 1, "abc", "COMMENT", "", &remarks()).unwrap_err().contains("422"));
+        assert_eq!(calls(&dir).len(), 2);
+    }
 
     #[test]
     fn review_payload_shapes() {

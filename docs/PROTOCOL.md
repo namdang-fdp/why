@@ -18,11 +18,11 @@ backend, `why-core __review` (`cmd/why` → `internal/reviewer`). The message ty
   ([`open_review`](../gui/src-tauri/src/core.rs#L100)). Opening another review stops the old
   child first. The core reads no arguments.
 - **Framing.** UTF-8 JSON, one object per line, `\n`-terminated, in both directions. The core
-  writes with HTML escaping off ([`wire.Write`](../internal/wire/wire.go#L141)). Every outbound
+  writes with HTML escaping off ([`wire.Write`](../internal/wire/wire.go#L143)). Every outbound
   field is always present, and arrays are `[]`, never `null`.
 - **Stdin** carries inbound messages from the app to the core. The core reads it until EOF. When
   stdin closes, the core exits with status 0. A line longer than 1 MiB is dropped
-  ([`maxLine`](../internal/reviewer/reviewer.go#L33)). A line that does not parse, or names an
+  ([`maxLine`](../internal/reviewer/reviewer.go#L34)). A line that does not parse, or names an
   unknown type, is ignored and gets no reply.
 - **Stdout** carries outbound messages from the core to the app. The core buffers them and
   flushes after each inbound message and after each poll tick. Stderr is discarded by the app.
@@ -49,7 +49,7 @@ review the child belongs to, so the page drops lines from a child it has moved a
 ## Handshake
 
 The core's first line is always a `hello`, flushed before the first diff runs
-([`reviewer.go:79`](../internal/reviewer/reviewer.go#L79)):
+([`reviewer.go:83`](../internal/reviewer/reviewer.go#L83)):
 
 ```json
 {"type":"hello","protocol":1,"version":"0.1.0"}
@@ -57,7 +57,7 @@ The core's first line is always a `hello`, flushed before the first diff runs
 
 | Field | Type | Meaning |
 |---|---|---|
-| `protocol` | int | [`wire.Protocol`](../internal/wire/wire.go#L56), the version of this format |
+| `protocol` | int | [`wire.Protocol`](../internal/wire/wire.go#L57), the version of this format |
 | `version` | string | The core's own version (`cmd/why`'s `version` constant) |
 
 The app reads that first line in its reader thread
@@ -84,7 +84,7 @@ Bump it on any change an older app would misread:
 Adding an optional inbound field, or an outbound field or message type that an old page ignores,
 does not need a bump. The page ignores unknown types and unknown fields.
 
-A bump touches four places: `Protocol` in [`wire.go`](../internal/wire/wire.go#L56), `PROTOCOL`
+A bump touches four places: `Protocol` in [`wire.go`](../internal/wire/wire.go#L57), `PROTOCOL`
 in [`core.rs`](../gui/src-tauri/src/core.rs#L35), the `hello` line in
 [`tests/fixtures/wire/outbound.jsonl`](../tests/fixtures/wire/outbound.jsonl), and the protocol
 numbers in `check_hello_wants_our_protocol` in `core.rs`. Call the change out in `CHANGELOG.md`.
@@ -92,19 +92,20 @@ numbers in `check_hello_wants_our_protocol` in `core.rs`. Call the change out in
 ## Inbound: app → core
 
 Every inbound line is a [`wire.Inbound`](../internal/wire/wire.go#L13), and
-[`wire.Parse`](../internal/wire/wire.go#L27) reads it. The core serves the seven types handled in
-[`session.handle`](../internal/reviewer/reviewer.go#L140). Missing numbers read as `0` and missing
+[`wire.Parse`](../internal/wire/wire.go#L28) reads it. The core serves the eight types handled in
+[`session.handle`](../internal/reviewer/reviewer.go#L145). Missing numbers read as `0` and missing
 strings as `""`, except for the required fields listed below.
 
 | Field | Type | Used by |
 |---|---|---|
 | `type` | string, required | all |
-| `path` | string | `open`, `comment` |
+| `path` | string | `open`, `comment`, `copied` |
 | `text` | string | `comment` |
 | `new` | uint32 | `comment`: new-side line, 1-based; `0` means "a removed line" |
 | `old` | uint32 | `comment`: old-side line, used when `new` is `0` |
 | `pane` | string | `comment` (and sent on `submit`, where the core ignores it) |
 | `id` | uint32 | `uncomment` |
+| `hold` | bool | `submit`: write the review but leave its comments open until `copied` |
 
 ### `review`
 
@@ -177,6 +178,20 @@ reply is `written`, then `files`, `file` and `fresh`.
 {"type":"submit","pane":""}
 ```
 
+With `"hold":true` the comments stay open: the app is about to copy the review and marks them
+sent only once that worked, with `copied`. A copy that fails leaves them open for the next
+submit.
+
+### `copied`
+
+The review at `path`, written by the last held `submit`, reached the agent: its open comments
+turn `sent`. Any other path is ignored. The reply is `files`, `file` and `fresh`, or a `noted`
+with `op` `copied` when the store could not be saved.
+
+```json
+{"type":"copied","path":".why/review-1.md"}
+```
+
 ### Types the core does not serve
 
 [`tests/fixtures/wire/inbound.jsonl`](../tests/fixtures/wire/inbound.jsonl) also holds `hello`,
@@ -197,7 +212,7 @@ byte-identical to the last one it saw of the same type and path.
 
 See [Handshake](#handshake). Always first. Never reaches the page.
 
-### `files`, [`wire.Files`](../internal/wire/wire.go#L73)
+### `files`, [`wire.Files`](../internal/wire/wire.go#L74)
 
 Every file in the review, in `git diff` order, with untracked files last.
 
@@ -213,7 +228,7 @@ Every file in the review, in `git diff` order, with untracked files last.
 {"type":"files","repo":"/Users/me/code/lgtm","files":[{"path":"src/retry.zig","status":"modified","added":3,"removed":1,"comments":1}]}
 ```
 
-### `file`, [`wire.FileView`](../internal/wire/wire.go#L100)
+### `file`, [`wire.FileView`](../internal/wire/wire.go#L101)
 
 The open file's diff rows, with colour and comments.
 
@@ -238,7 +253,7 @@ The open file's diff rows, with colour and comments.
 
 Binary files have no lines and no hunks.
 
-### `fresh`, [`wire.Fresh`](../internal/wire/wire.go#L110)
+### `fresh`, [`wire.Fresh`](../internal/wire/wire.go#L111)
 
 Which rows arrived after the mark. Without a mark it is empty, which tells the page to clear what
 it showed.
@@ -254,22 +269,22 @@ it showed.
 {"type":"fresh","total":2,"files":{"m.go":2},"path":"m.go","rows":[8,9]}
 ```
 
-### `noted`, [`wire.Noted`](../internal/wire/wire.go#L118)
+### `noted`, [`wire.Noted`](../internal/wire/wire.go#L119)
 
-The result of a `comment` or `uncomment`.
+The result of a `comment` or `uncomment`, or a failed `copied`.
 
 | Field | Type | Meaning |
 |---|---|---|
 | `ok` | bool | The change succeeded |
 | `id` | uint32 | The comment id on success, or `0` on failure |
 | `why` | string | The validation or filesystem error on failure |
-| `op` | string | `uncomment` for a deletion result, omitted for a comment result |
+| `op` | string | `uncomment` for a deletion result, `copied` for a failed `copied`, omitted for a comment result |
 
 ```json
 {"type":"noted","ok":true,"id":1,"why":""}
 ```
 
-### `said`, [`wire.Said`](../internal/wire/wire.go#L125)
+### `said`, [`wire.Said`](../internal/wire/wire.go#L127)
 
 The reply to a `comment` with a non-empty `pane`. `line` is the one line to hand to an agent,
 `path:line - body` with newlines flattened. The comment is already `sent`.
@@ -278,7 +293,7 @@ The reply to a `comment` with a non-empty `pane`. `line` is the one line to hand
 {"type":"said","id":2,"line":"m.go:4 - say it"}
 ```
 
-### `written`, [`wire.Written`](../internal/wire/wire.go#L131)
+### `written`, [`wire.Written`](../internal/wire/wire.go#L133)
 
 The result of a `submit`.
 

@@ -31,7 +31,7 @@ The desktop app (`why-gui`) runs the CLI for each review. Beyond that, it:
   as your `gh` login.
 - **Runs other programs on your machine**: `rg` for search, your editor (`$EDITOR`, default
   `nvim`) in a terminal (`$WHY_TERMINAL`, `$TERMINAL`, or the first of kitty, foot, alacritty,
-  wezterm, ghostty) when you open a file, a clipboard tool (`wl-copy`, `xclip` or `pbcopy`) when
+  wezterm, ghostty) when you open a file, a clipboard tool (`wl-copy`, `xclip`, `xsel` or `pbcopy`) when
   you copy, `fc-list` for the font list, and the CLI itself (`why-core`, or `$WHY_BIN`). When
   started without `git` or `gh` on its `PATH` (from a dock, say), it runs your login shell once
   (`$SHELL -lc`) to read your `PATH`.

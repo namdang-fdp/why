@@ -78,13 +78,14 @@ export type Incoming =
       path: string;
       rows: number[];
     }
-  | { type: "noted"; ok: boolean; why: string; op?: "uncomment" }
+  | { type: "noted"; ok: boolean; why: string; op?: "uncomment" | "copied" }
   | { type: "written"; ok: boolean; why: string; count: number; path: string }
   | { type: "error"; message: string };
 type Outgoing =
   | { type: "open"; path: string }
   | { type: "mark" | "unmark" }
-  | { type: "submit"; pane: string }
+  | { type: "submit"; pane: string; hold?: boolean }
+  | { type: "copied"; path: string }
   | { type: "uncomment"; id: number }
   | {
       type: "comment";
@@ -100,7 +101,10 @@ type Tree = { worktree: string };
 export type Remark = { path: string; line: number; side: string; body: string };
 export type Stale = { path: string; branch: string; reason: string };
 type Commands = {
-  startup: [undefined, { state: Partial<Saved>; arg: string | null }];
+  startup: [
+    undefined,
+    { state: Partial<Saved>; arg: string | null; warning: string | null },
+  ];
   save_state: [{ state: Saved }, void];
   repo_of: [{ path: string }, (Repo & Tree) | null];
   list_projects: [undefined, { path: string; name: string }[]];

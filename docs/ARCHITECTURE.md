@@ -50,7 +50,7 @@ Who calls which external tool:
 | `git` | core ([`gitx.Run`](../internal/gitx/gitx.go#L26)), app ([`git`](../gui/src-tauri/src/git.rs#L61)) | Diffs, status polling, blobs (core). Worktrees, file lists, fork points, fetching PR refs (app) |
 | `gh` | app only | Listing PRs, PR threads, posting reviews and replies, finding stale worktrees |
 | `rg` | app only | Text search in the palette ([`grep`](../gui/src-tauri/src/system.rs#L127)) |
-| terminal + editor | app only | Open a file at a line ([`open_editor`](../gui/src-tauri/src/system.rs#L170)) |
+| terminal + editor | app only | Open a file at a line ([`open_editor`](../gui/src-tauri/src/system.rs#L182)) |
 | `fc-list`, clipboard tools | app only | Font list, copy to clipboard |
 
 ## Go packages
@@ -60,11 +60,11 @@ Read them in this order. Each one uses only the ones before it.
 ### `internal/wire`
 
 **Owns** the JSON-lines message types and their encoding. It defines
-[`Inbound`](../internal/wire/wire.go#L13) and [`Parse`](../internal/wire/wire.go#L27) (with the
-required fields per type), [`Protocol`](../internal/wire/wire.go#L56) and
-[`Hello`](../internal/wire/wire.go#L59), one struct per outbound message
-([`Files`](../internal/wire/wire.go#L73) to [`Written`](../internal/wire/wire.go#L131)), and
-[`Write`](../internal/wire/wire.go#L141), which writes one line with HTML escaping off.
+[`Inbound`](../internal/wire/wire.go#L13) and [`Parse`](../internal/wire/wire.go#L28) (with the
+required fields per type), [`Protocol`](../internal/wire/wire.go#L57) and
+[`Hello`](../internal/wire/wire.go#L60), one struct per outbound message
+([`Files`](../internal/wire/wire.go#L74) to [`Written`](../internal/wire/wire.go#L133)), and
+[`Write`](../internal/wire/wire.go#L143), which writes one line with HTML escaping off.
 
 **Does not** decide which message to send or when. That is `internal/reviewer`.
 
@@ -158,17 +158,17 @@ the mark:
 ### `internal/reviewer`
 
 **Owns** `why __review`, the process the app talks to.
-[`RunScoped`](../internal/reviewer/reviewer.go#L61) loads `.why/comments.jsonl` and writes the
+[`RunScoped`](../internal/reviewer/reviewer.go#L66) loads `.why/comments.jsonl` and writes the
 hello. It then diffs once and pushes the review, and loops on two inputs: stdin lines
-([`handle`](../internal/reviewer/reviewer.go#L140)) and a
+([`handle`](../internal/reviewer/reviewer.go#L145)) and a
 [200 ms ticker](../internal/reviewer/reviewer.go#L31) that polls `StatusSignature`.
 
-- [`refresh`](../internal/reviewer/reviewer.go#L202) re-diffs and carries the comments.
-- [`comment`](../internal/reviewer/reviewer.go#L234) and
-  [`submit`](../internal/reviewer/reviewer.go#L292) implement those two messages.
-- [`writeState`](../internal/reviewer/reviewer.go#L320) writes every file under `.why/`.
-- [`sendReview`](../internal/reviewer/reviewer.go#L336), [`sendFile`](../internal/reviewer/reviewer.go#L354)
-  and [`sendFresh`](../internal/reviewer/reviewer.go#L396) build the outbound messages.
+- [`refresh`](../internal/reviewer/reviewer.go#L230) re-diffs and carries the comments.
+- [`comment`](../internal/reviewer/reviewer.go#L261) and
+  [`submit`](../internal/reviewer/reviewer.go#L320) implement those two messages.
+- [`writeState`](../internal/reviewer/reviewer.go#L369) writes every file under `.why/`.
+- [`sendReview`](../internal/reviewer/reviewer.go#L400), [`sendFile`](../internal/reviewer/reviewer.go#L418)
+  and [`sendFresh`](../internal/reviewer/reviewer.go#L460) build the outbound messages.
 
 **Does not** talk to GitHub, read the app's state, or know about worktrees and pull requests. For
 a pull request, the app passes it a base and a target, and the core treats them as two trees.
@@ -225,11 +225,11 @@ Every command, grouped by side effect:
 
 | Side effect | Commands |
 |---|---|
-| **Read-only** (local) | [`startup`](../gui/src-tauri/src/state.rs#L19) (state file and CLI arg), [`repo_of`](../gui/src-tauri/src/git.rs#L73), [`list_projects`](../gui/src-tauri/src/system.rs#L57) (`~/Code`, `~/Projects`, `~/work`, two levels deep), [`list_dirs`](../gui/src-tauri/src/system.rs#L81), [`list_worktrees`](../gui/src-tauri/src/git.rs#L84), [`fork_point`](../gui/src-tauri/src/git.rs#L107), [`list_files`](../gui/src-tauri/src/git.rs#L115), [`read_file`](../gui/src-tauri/src/system.rs#L109) (refuses paths outside the worktree, files over 2 MiB, and binary files), [`grep`](../gui/src-tauri/src/system.rs#L127) (`rg`), [`list_fonts`](../gui/src-tauri/src/system.rs#L204) (`fc-list`), [`risk`](../gui/src-tauri/src/core.rs#L73) (runs `why-core risk`), [`log`](../gui/src-tauri/src/system.rs#L219) (to the app's stderr) |
-| **Writes local state or starts processes** | [`save_state`](../gui/src-tauri/src/state.rs#L29) (the app's state file), [`open_review`](../gui/src-tauri/src/core.rs#L100) (stops the old child, spawns the new one, which writes `.why/`), [`send`](../gui/src-tauri/src/core.rs#L130) (one line to the child; `comment`, `uncomment` and `submit` write `.why/`), [`copy_text`](../gui/src-tauri/src/system.rs#L155) (clipboard), [`open_editor`](../gui/src-tauri/src/system.rs#L170) (spawns `$WHY_TERMINAL`/`$TERMINAL`/kitty… running `$EDITOR`, nvim by default) |
+| **Read-only** (local) | [`startup`](../gui/src-tauri/src/state.rs#L25) (state file and CLI arg; moves a damaged state file to `.bad`), [`repo_of`](../gui/src-tauri/src/git.rs#L73), [`list_projects`](../gui/src-tauri/src/system.rs#L57) (`~/Code`, `~/Projects`, `~/work`, two levels deep), [`list_dirs`](../gui/src-tauri/src/system.rs#L81), [`list_worktrees`](../gui/src-tauri/src/git.rs#L84), [`fork_point`](../gui/src-tauri/src/git.rs#L107), [`list_files`](../gui/src-tauri/src/git.rs#L115), [`read_file`](../gui/src-tauri/src/system.rs#L109) (refuses paths outside the worktree, files over 2 MiB, and binary files), [`grep`](../gui/src-tauri/src/system.rs#L127) (`rg`), [`list_fonts`](../gui/src-tauri/src/system.rs#L216) (`fc-list`), [`risk`](../gui/src-tauri/src/core.rs#L73) (runs `why-core risk`), [`log`](../gui/src-tauri/src/system.rs#L231) (to the app's stderr) |
+| **Writes local state or starts processes** | [`save_state`](../gui/src-tauri/src/state.rs#L32) (the app's state file), [`open_review`](../gui/src-tauri/src/core.rs#L100) (stops the old child, spawns the new one, which writes `.why/`), [`send`](../gui/src-tauri/src/core.rs#L130) (one line to the child; `comment`, `uncomment` and `submit` write `.why/`), [`copy_text`](../gui/src-tauri/src/system.rs#L155) (clipboard), [`open_editor`](../gui/src-tauri/src/system.rs#L182) (spawns `$WHY_TERMINAL`/`$TERMINAL`/kitty… running `$EDITOR`, nvim by default) |
 | **Deletes a worktree** | [`remove_worktree`](../gui/src-tauri/src/git.rs#L123): `git worktree remove` without `--force`. Refuses the main worktree and paths that are not worktrees of the repo, and git refuses a dirty one. The branch stays |
-| **Network through `gh`, read** | [`list_prs`](../gui/src-tauri/src/github.rs#L29), [`stale_worktrees`](../gui/src-tauri/src/github.rs#L118) (finds worktrees whose PR is merged or closed at exactly their head and that have no changes), [`pr_threads`](../gui/src-tauri/src/github.rs#L147) |
-| **Network through `gh`, posts to GitHub** | [`finish_pr`](../gui/src-tauri/src/github.rs#L70) (posts a review), [`reply_thread`](../gui/src-tauri/src/github.rs#L162) (replies to a thread at once) |
+| **Network through `gh`, read** | [`list_prs`](../gui/src-tauri/src/github.rs#L29), [`stale_worktrees`](../gui/src-tauri/src/github.rs#L131) (finds worktrees whose PR is merged or closed at exactly their head and that have no changes), [`pr_threads`](../gui/src-tauri/src/github.rs#L160) |
+| **Network through `gh`, posts to GitHub** | [`finish_pr`](../gui/src-tauri/src/github.rs#L70) (posts a review), [`reply_thread`](../gui/src-tauri/src/github.rs#L175) (replies to a thread at once) |
 | **Network through `git fetch`** | [`pr_refs`](../gui/src-tauri/src/github.rs#L53): fetches `pull/N/head` and the base when they are missing, then returns the merge-base and head. It writes objects into the repository but runs no `gh` |
 
 ## The React page
@@ -275,7 +275,7 @@ Every command, grouped by side effect:
 3. It re-diffs only on a tick where the signature has *not* changed since the previous tick (a
    debounce). A burst of agent writes therefore becomes one re-diff, at most about two ticks
    after it ends.
-4. [`refresh`](../internal/reviewer/reviewer.go#L202) captures each commented file's previous text
+4. [`refresh`](../internal/reviewer/reviewer.go#L230) captures each commented file's previous text
    from the old generation's cache, then `Regenerate`s, then carries the comments (next section),
    and saves `comments.jsonl` if anything moved.
 5. The core sends `files`, `file` (for the open path) and `fresh`. The page drops any line that is
@@ -298,7 +298,7 @@ the old head: then it only says so.
 
 1. **Writing.** `comment` stores the 1-based new-side line and its text as `Anchor`. For a removed
    line, the core stores the hunk's first line that has a new-side number instead, with
-   `removed: true` ([`comment`](../internal/reviewer/reviewer.go#L234)).
+   `removed: true` ([`comment`](../internal/reviewer/reviewer.go#L261)).
 2. **Surviving edits.** On every refresh after the first,
    [`Carry`](../internal/comments/store.go#L96) maps each non-stale comment from the file's previous
    text to its new text, using the patience line map, then the exact 5-line window, then the
@@ -330,7 +330,7 @@ should end on, and `internal/comments` tests run them.
 ### Submit → `.why/review-N.md`
 
 1. In a worktree review, `Ctrl-s` sends `submit`.
-2. [`submit`](../internal/reviewer/reviewer.go#L292) fails with `no comments to send` when nothing
+2. [`submit`](../internal/reviewer/reviewer.go#L320) fails with `no comments to send` when nothing
    is open. Otherwise it picks the first `N` with no existing `.why/review-N.md`.
 3. `Render` writes the open and stale comments, grouped by file and ordered by line. The file is
    written atomically (`.tmp`, then rename). The first write also creates `.why/.gitignore`
@@ -338,8 +338,10 @@ should end on, and `internal/comments` tests run them.
 4. `MarkSent` turns the open comments into `sent`, so they are not asked twice. Stale ones stay
    stale and are asked again next time. The core then saves `comments.jsonl`.
 5. The reply `written` carries the path, the count, and the agent line from
-   `templates.submit_review`. The page shows the count. `Space Y` ("copy review") submits the same
-   way, then reads the new file with `read_file` and puts it on the clipboard.
+   `templates.submit_review`. The page shows the count. `Space y` ("copy review") submits with
+   `hold`, which skips step 4, then reads the new file with `read_file` and puts it on the
+   clipboard. Only a copy that worked sends `copied`, and step 4 runs then; a failed one leaves
+   the comments open.
 
 ### Reviewing a pull request from the app
 
@@ -350,7 +352,7 @@ should end on, and `internal/comments` tests run them.
    number and head commit, and saved in the app's state file
    ([`sendComment`](../gui/src/features/review/actions.ts)).
 3. `pr_threads` loads the existing GitHub threads. `Space r` replies to one, and
-   [`reply_thread`](../gui/src-tauri/src/github.rs#L162) posts the reply immediately.
+   [`reply_thread`](../gui/src-tauri/src/github.rs#L175) posts the reply immediately.
 4. `Ctrl-s` opens the [finish form](../gui/src/features/review/Finish.tsx), where you choose Comment, Approve
    or Request changes and write a summary. [`finish_pr`](../gui/src-tauri/src/github.rs#L70) posts
    one review with every draft as an inline comment. If GitHub refuses (a line outside the diff
@@ -375,9 +377,11 @@ A pull request review runs the core in the main worktree. It therefore reads, an
 its first refresh, the main worktree's `comments.jsonl`.
 
 **The app's own state** is `$XDG_STATE_HOME/why/gui.json`, or `~/.local/state/why/gui.json`
-([`state_file`](../gui/src-tauri/src/state.rs#L11)). It holds recent repos, the last worktree per
+([`state_file`](../gui/src-tauri/src/state.rs#L17)). It holds recent repos, the last worktree per
 repo, the scope per worktree, viewed files, PR drafts, settings, and pane layout. The page
-rewrites it whole on every `persist()`.
+rewrites it whole on every `persist()`, atomically (`.tmp`, then rename), and toasts a failed
+save. `startup` moves a file that does not parse to `gui.json.bad` and says so, so the next save
+does not write over the drafts in it.
 
 **Config** ([`config.Load`](../internal/config/config.go#L38)) is read once when the core starts,
 from these sources in order, each overriding the one before key by key:

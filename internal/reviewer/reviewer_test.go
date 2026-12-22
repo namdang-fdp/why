@@ -146,6 +146,38 @@ func TestCommentThenSubmit(t *testing.T) {
 	}
 }
 
+func TestHeldSubmitTurnsSentOnlyWhenCopied(t *testing.T) {
+	dir := repo(t)
+	s := start(t, dir)
+	s.next("files")
+	s.send(`{"type":"comment","path":"a.go","new":3,"old":0,"text":"why 2?"}`)
+	s.next("noted")
+	s.send(`{"type":"submit","pane":"","hold":true}`)
+	if w := s.next("written"); w["ok"] != true || w["path"] != ".why/review-1.md" {
+		t.Fatalf("%v", w)
+	}
+	// The copy failed: nothing was marked, so the next submit carries the comment again.
+	s.send(`{"type":"submit","pane":"","hold":true}`)
+	if w := s.next("written"); w["ok"] != true || w["path"] != ".why/review-2.md" {
+		t.Fatalf("%v", w)
+	}
+	s.send(`{"type":"copied","path":".why/review-1.md"}`) // no longer the held file: ignored
+	s.send(`{"type":"review"}`)
+	if f := s.next("files"); f["files"].([]any)[0].(map[string]any)["comments"].(float64) != 1 {
+		t.Fatalf("a stale copied marked the comments: %v", f)
+	}
+	s.send(`{"type":"copied","path":".why/review-2.md"}`)
+	for {
+		if f := s.next("files"); f["files"].([]any)[0].(map[string]any)["comments"].(float64) == 0 {
+			break
+		}
+	}
+	s.send(`{"type":"submit","pane":""}`)
+	if w := s.next("written"); w["ok"] != false || w["why"] != "no comments to send" {
+		t.Fatalf("%v", w)
+	}
+}
+
 func TestCommentOnRemovedLine(t *testing.T) {
 	s := start(t, repo(t))
 	s.next("files")

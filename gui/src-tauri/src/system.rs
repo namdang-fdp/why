@@ -153,15 +153,27 @@ pub fn grep(worktree: String, query: String) -> Vec<Hit> {
 /// output is not captured: a pipe it holds would never close.
 #[tauri::command(async)]
 pub fn copy_text(text: String) -> Result<(), String> {
-    for (bin, args) in [("wl-copy", vec![]), ("xclip", vec!["-selection", "clipboard"]), ("pbcopy", vec![])] {
-        let Ok(mut child) = Command::new(bin).args(args).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() else { continue };
-        if let Some(mut stdin) = child.stdin.take() {
-            let _ = stdin.write_all(text.as_bytes());
+    copy_with(&[("wl-copy", &[]), ("xclip", &["-selection", "clipboard"]), ("xsel", &["--clipboard", "--input"]), ("pbcopy", &[])], &text)
+}
+
+/// The first tool that takes text and exits 0. One that is there but fails,
+/// like `wl-copy` with no Wayland display, hands on to the next.
+fn copy_with(tools: &[(&str, &[&str])], text: &str) -> Result<(), String> {
+    let mut failed = Vec::new();
+    for (bin, args) in tools {
+        let Ok(mut child) = Command::new(bin).args(*args).stdin(Stdio::piped()).stdout(Stdio::null()).stderr(Stdio::null()).spawn() else { continue };
+        let wrote = child.stdin.take().map(|mut stdin| stdin.write_all(text.as_bytes()));
+        match child.wait() {
+            Ok(status) if status.success() && matches!(wrote, Some(Ok(()))) => return Ok(()),
+            Ok(status) => failed.push(format!("{bin} ({status})")),
+            Err(e) => failed.push(format!("{bin} ({e})")),
         }
-        let _ = child.wait();
-        return Ok(());
     }
-    Err("no clipboard tool (wl-copy, xclip, pbcopy)".into())
+    if failed.is_empty() {
+        Err("no clipboard tool (wl-copy, xclip, xsel, pbcopy)".into())
+    } else {
+        Err(format!("could not copy: {}", failed.join(", ")))
+    }
 }
 
 /// A file at a line in the owner's editor, in a terminal of its own. Arguments,
@@ -218,4 +230,22 @@ pub fn list_fonts() -> Vec<String> {
 #[tauri::command]
 pub fn log(msg: String) {
     eprintln!("[ui] {msg}");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn copy_falls_through_a_failing_tool() {
+        let out = std::env::temp_dir().join(format!("why-copy-{}", std::process::id()));
+        let keep = format!("cat > {}", out.display());
+        let fail: &[&str] = &["-c", "cat >/dev/null; exit 1"];
+        let ok: &[&str] = &["-c", &keep];
+        assert_eq!(copy_with(&[("sh", fail), ("sh", ok)], "hi"), Ok(()));
+        assert_eq!(std::fs::read_to_string(&out).unwrap(), "hi");
+        let err = copy_with(&[("why-no-such-tool", &[]), ("sh", fail)], "hi").unwrap_err();
+        assert!(err.contains("sh (exit status: 1)"), "{err}");
+        assert!(copy_with(&[("why-no-such-tool", &[])], "hi").unwrap_err().starts_with("no clipboard tool"));
+    }
 }

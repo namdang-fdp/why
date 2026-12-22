@@ -14,8 +14,13 @@ All notable changes to WHY are listed here. The format follows
 - Refresh pull requests, worktrees and the open PR's head: `R`, a titlebar button, or bringing
   the window back. A PR with new commits reopens at its new head.
 
+- Visual mode in the diff: `v` selects lines and `y` copies their code, without line numbers or
+  `+`/`-` signs.
+
 ### Changed
 
+- Keys: `Space y` copies all comments for the agent (was `Space Y`), and `x` marks a file viewed
+  (was `v`). Copying a line reference no longer has a key; its button in the file header stays.
 - Keep keyboard focus inside open dialogs and support arrow keys in segmented controls.
 
 ### Fixed
@@ -23,6 +28,14 @@ All notable changes to WHY are listed here. The format follows
 - A pull, commit or reset on a clean tree now refreshes the diff: the status signature includes `HEAD`.
 - Worktree reviews report comment save failures and keep unsaved drafts available to retry.
   The core saves comments atomically, and reviews containing only stale comments can be submitted.
+- Finishing a pull request review sends it again, without inline comments, only when GitHub
+  refuses it (HTTP 422). Any other error is shown instead of posting a second review, and the
+  toast says when the inline comments went in the body.
+- The app's state is written atomically and a failed save is reported. A damaged state file is
+  moved to `gui.json.bad` instead of being overwritten.
+- Copy checks each clipboard tool's exit code and falls through to the next one (`wl-copy`,
+  `xclip`, `xsel`, `pbcopy`). Copying the review marks its comments sent only after the copy
+  worked: `submit` takes `hold`, and the new `copied` message confirms it.
 
 ## [0.1.0] - 2026-12-16
 

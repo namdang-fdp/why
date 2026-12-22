@@ -49,6 +49,10 @@ type session struct {
 	out    *bufio.Writer
 	open   string
 	diffed bool
+	// held is the review file written without marking its comments sent, and
+	// heldIDs the open comments in it: they turn sent on a "copied" for it.
+	held    string
+	heldIDs []uint32
 }
 
 // Run serves the working tree against HEAD until in closes, and returns the exit code.
@@ -184,7 +188,7 @@ func (s *session) handle(line []byte) {
 		s.sendReview()
 	case "submit":
 		w := wire.Written{Type: "written"}
-		if path, count, err := s.submit(); err == nil {
+		if path, count, err := s.submit(msg.Hold); err == nil {
 			w.OK, w.Path, w.Count = true, path, count
 			w.Line = strings.NewReplacer("{path}", path, "{count}", strconv.Itoa(count), "{s}", plural(count)).Replace(s.cfg.SubmitReview)
 		} else if err == errNothingToSend {
@@ -193,6 +197,23 @@ func (s *session) handle(line []byte) {
 			w.Why = "the review could not be written"
 		}
 		wire.Write(s.out, w)
+		s.sendReview()
+	case "copied":
+		if msg.Path == "" || msg.Path != s.held {
+			return
+		}
+		next := s.notes.Clone()
+		for _, id := range s.heldIDs {
+			if c := next.Find(id); c != nil && c.State == comments.Open {
+				c.State = comments.Sent
+				next.Dirty = true
+			}
+		}
+		if err := s.save(next); err != nil {
+			wire.Write(s.out, wire.Noted{Type: "noted", Operation: "copied", Why: fmt.Sprintf("could not mark the comments sent: %v", err)})
+			return
+		}
+		s.held, s.heldIDs = "", nil
 		s.sendReview()
 	}
 }
@@ -294,7 +315,9 @@ func hunkOfRemoved(f *diff.File, oldNo uint32) *diff.Hunk {
 	return nil
 }
 
-func (s *session) submit() (string, int, error) {
+// submit writes the review file. With hold the comments stay open until a
+// "copied" names the file, so a review the app failed to hand on is not lost.
+func (s *session) submit(hold bool) (string, int, error) {
 	n := 1
 	for ; ; n++ {
 		_, err := os.Lstat(filepath.Join(s.dir, stateDir, fmt.Sprintf("review-%d.md", n)))
@@ -312,6 +335,15 @@ func (s *session) submit() (string, int, error) {
 	}
 	if err := s.writeState(rel, md); err != nil {
 		return "", 0, err
+	}
+	if hold {
+		s.held, s.heldIDs = rel, nil
+		for _, c := range s.notes.Items() {
+			if c.State == comments.Open {
+				s.heldIDs = append(s.heldIDs, c.ID)
+			}
+		}
+		return rel, count, nil
 	}
 	next := s.notes.Clone()
 	next.MarkSent()

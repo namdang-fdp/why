@@ -198,6 +198,7 @@ html[data-icons="off"] .trow img, html[data-icons="off"] #fhead img, html[data-i
 .half.add { background: var(--add-wash); } .half.del { background: var(--del-wash); } .half.void { background: var(--bg-100); }
 .half.add .sg { color: var(--add); } .half.del .sg { color: var(--del); }
 .half.add .ln, .half.del .ln { color: var(--ln-wash); }
+.row[data-vis], .half[data-vis] { background-color: color-mix(in srgb, var(--accent) 32%, transparent); }
 .split .sg { width: 24px; }
 .split #lines { min-width: 960px; }
 
