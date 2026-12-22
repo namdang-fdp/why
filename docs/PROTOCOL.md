@@ -15,7 +15,7 @@ backend, `why-core __review` (`cmd/why` → `internal/reviewer`). The message ty
 
 - **Process.** The app starts one child per review on screen: `why-core __review`, with
   the reviewed worktree as its working directory
-  ([`open_review`](../gui/src-tauri/src/core.rs#L100)). Opening another review stops the old
+  ([`open_review`](../gui/src-tauri/src/core.rs#L162)). Opening another review stops the old
   child first. The core reads no arguments.
 - **Framing.** UTF-8 JSON, one object per line, `\n`-terminated, in both directions. The core
   writes with HTML escaping off ([`wire.Write`](../internal/wire/wire.go#L150)). Every outbound
@@ -25,7 +25,8 @@ backend, `why-core __review` (`cmd/why` → `internal/reviewer`). The message ty
   ([`maxLine`](../internal/reviewer/reviewer.go#L37)). A line that does not parse, or names an
   unknown type, is ignored and gets no reply.
 - **Stdout** carries outbound messages from the core to the app. The core buffers them and
-  flushes after each inbound message and after each poll tick. Stderr is discarded by the app.
+  flushes after each inbound message and after each poll tick. The app keeps the last
+  lines of stderr to report with a death (see [`error`](#error-wireerror)).
 - **Scope** comes from the environment, not from messages
   ([`cmd/why/main.go`](../cmd/why/main.go#L47)):
 
@@ -39,7 +40,7 @@ backend, `why-core __review` (`cmd/why` → `internal/reviewer`). The message ty
   static tree-against-tree diff; the app uses this for a pull request. With a target set, nothing
   moves, so the core polls only to retry a failed diff.
 - **Other variables.** `WHY_BIN` overrides which binary the app starts
-  ([`why_bin`](../gui/src-tauri/src/core.rs#L52)). `XDG_CONFIG_HOME` moves the global config
+  ([`why_bin`](../gui/src-tauri/src/core.rs#L56)). `XDG_CONFIG_HOME` moves the global config
   file ([`config.GlobalPath`](../internal/config/config.go#L30)).
 
 In the app, each line the child writes becomes a Tauri `wire` event `{key, line}`. `key` names the
@@ -61,16 +62,16 @@ The core's first line is always a `hello`, flushed before the first diff runs
 | `version` | string | The core's own version (`cmd/why`'s `version` constant) |
 
 The app reads that first line in its reader thread
-([`check_hello`](../gui/src-tauri/src/core.rs#L39)). It does not forward the line to the page. If
-the line is missing, is not a hello, or names a different protocol than the app's
-[`PROTOCOL`](../gui/src-tauri/src/core.rs#L35), the app treats the core as protocol 0. It then
-sends the page a single error line instead of the review, and stops forwarding:
+([`check_hello`](../gui/src-tauri/src/core.rs#L43)). It does not forward the line to the page. If
+the line is not a hello, or names a different protocol than the app's
+[`PROTOCOL`](../gui/src-tauri/src/core.rs#L39), the app treats the core as protocol 0. It then
+sends the page a single error line instead of the review, and stops the core:
 
 ```json
 {"type":"error","message":"WHY app expects protocol 2, core speaks 0: update both"}
 ```
 
-The page shows its `message` in place of the review.
+A core that exits before its hello is reported as a death instead; see [`error`](#error-wireerror).
 
 ### When to bump `Protocol`
 
@@ -84,7 +85,7 @@ Adding an optional inbound field, or an outbound field or message type that an o
 does not need a bump. The page ignores unknown types and unknown fields.
 
 A bump touches four places: `Protocol` in [`wire.go`](../internal/wire/wire.go#L57), `PROTOCOL`
-in [`core.rs`](../gui/src-tauri/src/core.rs#L35), the `hello` line in
+in [`core.rs`](../gui/src-tauri/src/core.rs#L39), the `hello` line in
 [`tests/fixtures/wire/outbound.jsonl`](../tests/fixtures/wire/outbound.jsonl), and the protocol
 numbers in `check_hello_wants_our_protocol` in `core.rs`. Call the change out in `CHANGELOG.md`.
 
@@ -327,7 +328,9 @@ It has two senders:
   repeated while the message stays the same. `open`, `mark` and `unmark` still answer from the last
   good diff. The core tries again every [second](../internal/reviewer/reviewer.go#L35)
   and sends the review once git works.
-- **The app**, when the core speaks another protocol.
+- **The app**, when the core speaks another protocol or exits by itself. The message then has the
+  exit status and the last lines of stderr. A core the app stopped on purpose is not reported. The
+  app does not restart the core.
 
 Where to find each example: `hello`, `files`, `file`, `noted` and `error` above are lines from
 [`tests/fixtures/wire/outbound.jsonl`](../tests/fixtures/wire/outbound.jsonl), which

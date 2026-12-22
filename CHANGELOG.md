@@ -45,6 +45,8 @@ All notable changes to WHY are listed here. The format follows
 - Comments on removed lines show on their line and can be deleted.
 - A git failure, such as a missing base or a worktree that is gone, is an error instead of an empty
   review, and the review comes back by itself once git works.
+- A review backend that stops is reported with its exit status and last error output instead of
+  loading forever.
 
 ## [0.1.0] - 2026-12-16
 
