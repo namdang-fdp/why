@@ -11,6 +11,7 @@
 {"type":"submitted","ok":true,"path":".lgtm/phone-review-1.md","count":1,"why":""}
 {"type":"spawned","ok":true,"pane":"tmux:4182:%31","why":""}
 {"type":"closed","ok":false,"pane":"pty:5120","why":"stop it where it runs"}
+{"type":"error","message":"not a git repository: /Users/me/code/lgtm"}
 {"type":"error","code":"token","message":"wrong token","pane":""}
 {"type":"error","code":"pane_gone","message":"the pane is gone","pane":"tmux:4182:%12"}
 {"type":"pong"}

@@ -3,8 +3,10 @@
 package review
 
 import (
+	"errors"
 	"testing"
 
+	"github.com/namdang-fdp/why/internal/gitx"
 	"github.com/namdang-fdp/why/internal/testrepo"
 )
 
@@ -49,8 +51,8 @@ func TestReviewTarget(t *testing.T) {
 
 func TestReviewNotARepo(t *testing.T) {
 	r := New(t.TempDir(), nil)
-	if err := r.Regenerate(); err != nil || !r.NoRepo || len(r.Files()) != 0 {
-		t.Fatalf("%v %v", err, r.NoRepo)
+	if err := r.Regenerate(); !errors.Is(err, gitx.ErrNotARepo) {
+		t.Fatalf("%v", err)
 	}
 }
 

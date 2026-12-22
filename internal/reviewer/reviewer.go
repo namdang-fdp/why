@@ -30,6 +30,9 @@ const (
 	// shortcut: git status polling, no inotify; up to ~2 ticks from a write to
 	// the GUI. Add fsnotify if that is ever felt.
 	tick = 200 * time.Millisecond
+	// A failed diff is tried again this often: what mends it, such as a ref
+	// that now exists, need not show in git status.
+	retry = time.Second
 	// A line longer than this is dropped, not fatal.
 	maxLine = 1 << 20
 )
@@ -50,6 +53,9 @@ type session struct {
 	out    *bufio.Writer
 	open   string
 	diffed bool
+	// failed is why there is no current diff, "" when there is one, and told
+	// the failure the app last heard of.
+	failed, told string
 	// held is the review file written without marking its comments sent, and
 	// heldIDs the open comments in it: they turn sent on a "copied" for it.
 	held    string
@@ -92,6 +98,7 @@ func RunScoped(dir string, cfg config.Config, version, base, target string, in i
 	// Before the first diff, so a change made while it runs is not missed.
 	lastSig, _ := gitx.StatusSignature(dir)
 	s.refresh()
+	tried := time.Now()
 	s.sendReview()
 	s.out.Flush()
 
@@ -106,24 +113,28 @@ func RunScoped(dir string, cfg config.Config, version, base, target string, in i
 			}
 			s.handle(line)
 		case <-t.C:
-			if s.rv.Target != nil {
-				continue // two trees do not move
+			again := s.failed != "" && time.Since(tried) >= retry
+			if s.rv.Target == nil { // two trees do not move
+				// Debounce: refresh once the tree has been quiet for a tick, so a
+				// burst of agent writes is one re-diff, not a torn one.
+				sig, err := gitx.StatusSignature(dir)
+				if err != nil {
+					s.fail(err)
+					s.sendReview()
+					s.out.Flush()
+					continue
+				}
+				if sig != lastSig {
+					lastSig, pending = sig, true
+					continue
+				}
 			}
-			// Debounce: refresh once the tree has been quiet for a tick, so a
-			// burst of agent writes is one re-diff, not a torn one.
-			sig, err := gitx.StatusSignature(dir)
-			if err != nil {
-				continue
-			}
-			if sig != lastSig {
-				lastSig, pending = sig, true
-				continue
-			}
-			if !pending {
+			if !pending && !again {
 				continue
 			}
 			pending = false
 			s.refresh()
+			tried = time.Now()
 			s.sendReview()
 		}
 		s.out.Flush()
@@ -151,6 +162,7 @@ func (s *session) handle(line []byte) {
 	}
 	switch msg.Type {
 	case "review":
+		s.told = "" // asked for, so a failure is worth repeating
 		s.sendReview()
 	case "mark":
 		s.rv.Mark()
@@ -227,6 +239,13 @@ func plural(n int) string {
 	return "s"
 }
 
+func (s *session) fail(err error) {
+	s.failed = err.Error()
+	if errors.Is(err, gitx.ErrNotARepo) {
+		s.failed += ": " + s.dir
+	}
+}
+
 // refresh re-diffs and carries every comment from each file's previous text
 // to its new one.
 func (s *session) refresh() {
@@ -238,9 +257,11 @@ func (s *session) refresh() {
 			before[c.Path] = ""
 		}
 	}
-	if s.rv.Regenerate() != nil {
+	if err := s.rv.Regenerate(); err != nil {
+		s.fail(err)
 		return
 	}
+	s.failed = ""
 	for path, was := range before {
 		now, ok := s.rv.WorkText(path)
 		if !ok {
@@ -434,7 +455,17 @@ func replaceStateFile(path string, data io.Reader) error {
 	return os.Rename(tmp.Name(), path)
 }
 
+// sendReview is the review, or once per failure the error in its place: an
+// empty file list would read as nothing to review.
 func (s *session) sendReview() {
+	if s.failed != "" {
+		if s.failed != s.told {
+			s.told = s.failed
+			wire.Write(s.out, wire.Error{Type: "error", Message: s.failed})
+		}
+		return
+	}
+	s.told = ""
 	entries := make([]wire.FileEntry, 0, len(s.rv.Files()))
 	for _, f := range s.rv.Files() {
 		var n uint32
