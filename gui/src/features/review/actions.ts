@@ -6,14 +6,15 @@ import { drafts, prNotes, setDrafts, openFile, viewNotes } from "./files";
 import { moveTo, reveal } from "./cursor";
 import { copy, requestCopy } from "./events";
 import { selectedCode } from "./visual";
-export const markNow = () =>
-  get().review?.kind === "worktree"
-    ? (be.send({ type: "mark" }), toast("Marked"))
-    : toast("Marks are for worktrees");
-export const dropMark = () =>
-  get().review?.kind === "worktree"
-    ? (be.send({ type: "unmark" }), toast("Mark dropped"))
-    : null;
+export async function markNow() {
+  if (get().review?.kind !== "worktree")
+    return toast("Marks are for worktrees");
+  if (await be.send({ type: "mark" })) toast("Marked");
+}
+export async function dropMark() {
+  if (get().review?.kind !== "worktree") return;
+  if (await be.send({ type: "unmark" })) toast("Mark dropped");
+}
 
 export function jumpFresh(dir: number) {
   const rows =
@@ -145,20 +146,15 @@ export async function sendComment(text: string) {
   }
   const review = get().review;
   update({ savingComment: true });
-  try {
-    await be.send({
-      type: "comment",
-      path: get().view!.path,
-      new: l.new,
-      old: l.old,
-      text,
-      pane: "",
-    });
-  } catch (e) {
-    if (get().review !== review) return;
-    update({ savingComment: false });
-    toast(String(e));
-  }
+  const sent = await be.send({
+    type: "comment",
+    path: get().view!.path,
+    new: l.new,
+    old: l.old,
+    text,
+    pane: "",
+  });
+  if (!sent && get().review === review) update({ savingComment: false });
 }
 
 export function replyHere() {

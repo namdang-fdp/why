@@ -5,7 +5,6 @@
 package review
 
 import (
-	"errors"
 	"hash/fnv"
 	"os"
 	"path/filepath"
@@ -27,7 +26,6 @@ type Review struct {
 	Base   string  // left side; "HEAD" by default
 	Target *string // right side as a tree; nil is the working tree
 	Ignore []string
-	NoRepo bool
 
 	files []diff.File
 	work  map[string]side // per generation, read on demand
@@ -43,7 +41,7 @@ func New(dir string, ignore []string) *Review {
 	return &Review{Dir: dir, Base: "HEAD", Ignore: ignore}
 }
 
-// Regenerate re-diffs. Not a repository is an empty review, not an error.
+// Regenerate re-diffs. On an error the review stays as it was.
 func (r *Review) Regenerate() error {
 	var files []diff.File
 	var err error
@@ -51,10 +49,6 @@ func (r *Review) Regenerate() error {
 		files, err = gitx.DiffAt(r.Dir, r.Base, *r.Target, r.Ignore)
 	} else {
 		files, err = gitx.DiffWorking(r.Dir, r.Base, r.Ignore)
-	}
-	r.NoRepo = errors.Is(err, gitx.ErrNotARepo)
-	if r.NoRepo {
-		files, err = nil, nil
 	}
 	if err != nil {
 		return err

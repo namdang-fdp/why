@@ -64,7 +64,7 @@ Read them in this order. Each one uses only the ones before it.
 required fields per type), [`Protocol`](../internal/wire/wire.go#L57) and
 [`Hello`](../internal/wire/wire.go#L60), one struct per outbound message
 ([`Files`](../internal/wire/wire.go#L74) to [`Written`](../internal/wire/wire.go#L133)), and
-[`Write`](../internal/wire/wire.go#L143), which writes one line with HTML escaping off.
+[`Write`](../internal/wire/wire.go#L150), which writes one line with HTML escaping off.
 
 **Does not** decide which message to send or when. That is `internal/reviewer`.
 
@@ -141,34 +141,34 @@ the mark:
 ### `internal/review`
 
 **Owns** one repository's diff and everything derived from it.
-[`Review`](../internal/review/review.go#L25) holds `Dir`, `Base` (default `HEAD`), `Target`
+[`Review`](../internal/review/review.go#L24) holds `Dir`, `Base` (default `HEAD`), `Target`
 (nil means the working tree) and the ignore globs.
 
-- [`Regenerate`](../internal/review/review.go#L47) re-diffs and drops the per-generation caches.
-  If the directory is not a repository, the review is empty rather than an error (`NoRepo`).
-- [`WorkText`](../internal/review/review.go#L81) and [`HeadText`](../internal/review/review.go#L99)
+- [`Regenerate`](../internal/review/review.go#L45) re-diffs and drops the per-generation caches.
+  On an error, a directory that is not a repository included, the review stays as it was.
+- [`WorkText`](../internal/review/review.go#L75) and [`HeadText`](../internal/review/review.go#L93)
   return the two sides of a file, read on demand and cached for one generation.
-- [`Runs`](../internal/review/review.go#L113) is syntax colour, cached by path and content hash.
+- [`Runs`](../internal/review/review.go#L107) is syntax colour, cached by path and content hash.
   The cache survives one more generation, so an unchanged file is not lexed again.
-- [`Mark`](../internal/review/review.go#L136) and [`Unmark`](../internal/review/review.go#L146) set
-  and drop the mark. [`Fresh`](../internal/review/review.go#L165) returns a file's fresh rows.
+- [`Mark`](../internal/review/review.go#L130) and [`Unmark`](../internal/review/review.go#L140) set
+  and drop the mark. [`Fresh`](../internal/review/review.go#L159) returns a file's fresh rows.
 
 **Does not** know about comments, the wire or `.why/`.
 
 ### `internal/reviewer`
 
 **Owns** `why __review`, the process the app talks to.
-[`RunScoped`](../internal/reviewer/reviewer.go#L67) loads `.why/comments.jsonl` and writes the
+[`RunScoped`](../internal/reviewer/reviewer.go#L73) loads `.why/comments.jsonl` and writes the
 hello. It then diffs once and pushes the review, and loops on two inputs: stdin lines
-([`handle`](../internal/reviewer/reviewer.go#L147)) and a
+([`handle`](../internal/reviewer/reviewer.go#L158)) and a
 [200 ms ticker](../internal/reviewer/reviewer.go#L31) that polls `StatusSignature`.
 
-- [`refresh`](../internal/reviewer/reviewer.go#L232) re-diffs and carries the comments.
-- [`comment`](../internal/reviewer/reviewer.go#L263) and
-  [`submit`](../internal/reviewer/reviewer.go#L354) implement those two messages.
-- [`writeState`](../internal/reviewer/reviewer.go#L406) writes every file under `.why/`.
-- [`sendReview`](../internal/reviewer/reviewer.go#L437), [`sendFile`](../internal/reviewer/reviewer.go#L455)
-  and [`sendFresh`](../internal/reviewer/reviewer.go#L501) build the outbound messages.
+- [`refresh`](../internal/reviewer/reviewer.go#L251) re-diffs and carries the comments.
+- [`comment`](../internal/reviewer/reviewer.go#L284) and
+  [`submit`](../internal/reviewer/reviewer.go#L375) implement those two messages.
+- [`writeState`](../internal/reviewer/reviewer.go#L427) writes every file under `.why/`.
+- [`sendReview`](../internal/reviewer/reviewer.go#L460), [`sendFile`](../internal/reviewer/reviewer.go#L486)
+  and [`sendFresh`](../internal/reviewer/reviewer.go#L532) build the outbound messages.
 
 **Does not** talk to GitHub, read the app's state, or know about worktrees and pull requests. For
 a pull request, the app passes it a base and a target, and the core treats them as two trees.
@@ -207,7 +207,7 @@ Both commands load config from the current directory. The version string is
 
 [`main`](../gui/src-tauri/src/main.rs#L15) fixes `PATH` for dock launches
 ([`fix_path`](../gui/src-tauri/src/system.rs#L39)) and registers 24 commands. When the window
-exits, it stops the child. [`why_bin`](../gui/src-tauri/src/core.rs#L52) finds the core in this
+exits, it stops the child. [`why_bin`](../gui/src-tauri/src/core.rs#L56) finds the core in this
 order: `$WHY_BIN`, then `why-core` beside the app binary, then the repository's own `bin/why`,
 then `why` on `PATH`.
 
@@ -225,8 +225,8 @@ Every command, grouped by side effect:
 
 | Side effect | Commands |
 |---|---|
-| **Read-only** (local) | [`startup`](../gui/src-tauri/src/state.rs#L25) (state file and CLI arg; moves a damaged state file to `.bad`), [`repo_of`](../gui/src-tauri/src/git.rs#L73), [`list_projects`](../gui/src-tauri/src/system.rs#L57) (`~/Code`, `~/Projects`, `~/work`, two levels deep), [`list_dirs`](../gui/src-tauri/src/system.rs#L81), [`list_worktrees`](../gui/src-tauri/src/git.rs#L84), [`fork_point`](../gui/src-tauri/src/git.rs#L107), [`list_files`](../gui/src-tauri/src/git.rs#L115), [`read_file`](../gui/src-tauri/src/system.rs#L109) (refuses paths outside the worktree, files over 2 MiB, and binary files), [`grep`](../gui/src-tauri/src/system.rs#L127) (`rg`), [`list_fonts`](../gui/src-tauri/src/system.rs#L216) (`fc-list`), [`risk`](../gui/src-tauri/src/core.rs#L73) (runs `why-core risk`), [`log`](../gui/src-tauri/src/system.rs#L231) (to the app's stderr) |
-| **Writes local state or starts processes** | [`save_state`](../gui/src-tauri/src/state.rs#L32) (the app's state file), [`open_review`](../gui/src-tauri/src/core.rs#L100) (stops the old child, spawns the new one, which writes `.why/`), [`send`](../gui/src-tauri/src/core.rs#L130) (one line to the child; `comment`, `uncomment` and `submit` write `.why/`), [`copy_text`](../gui/src-tauri/src/system.rs#L155) (clipboard), [`open_editor`](../gui/src-tauri/src/system.rs#L182) (spawns `$WHY_TERMINAL`/`$TERMINAL`/kitty… running `$EDITOR`, nvim by default) |
+| **Read-only** (local) | [`startup`](../gui/src-tauri/src/state.rs#L25) (state file and CLI arg; moves a damaged state file to `.bad`), [`repo_of`](../gui/src-tauri/src/git.rs#L73), [`list_projects`](../gui/src-tauri/src/system.rs#L57) (`~/Code`, `~/Projects`, `~/work`, two levels deep), [`list_dirs`](../gui/src-tauri/src/system.rs#L81), [`list_worktrees`](../gui/src-tauri/src/git.rs#L84), [`fork_point`](../gui/src-tauri/src/git.rs#L107), [`list_files`](../gui/src-tauri/src/git.rs#L115), [`read_file`](../gui/src-tauri/src/system.rs#L109) (refuses paths outside the worktree, files over 2 MiB, and binary files), [`grep`](../gui/src-tauri/src/system.rs#L127) (`rg`), [`list_fonts`](../gui/src-tauri/src/system.rs#L216) (`fc-list`), [`risk`](../gui/src-tauri/src/core.rs#L77) (runs `why-core risk`), [`log`](../gui/src-tauri/src/system.rs#L231) (to the app's stderr) |
+| **Writes local state or starts processes** | [`save_state`](../gui/src-tauri/src/state.rs#L32) (the app's state file), [`open_review`](../gui/src-tauri/src/core.rs#L162) (stops the old child, spawns the new one, which writes `.why/`), [`send`](../gui/src-tauri/src/core.rs#L178) (one line to the child; `comment`, `uncomment` and `submit` write `.why/`), [`copy_text`](../gui/src-tauri/src/system.rs#L155) (clipboard), [`open_editor`](../gui/src-tauri/src/system.rs#L182) (spawns `$WHY_TERMINAL`/`$TERMINAL`/kitty… running `$EDITOR`, nvim by default) |
 | **Deletes a worktree** | [`remove_worktree`](../gui/src-tauri/src/git.rs#L123): `git worktree remove` without `--force`. Refuses the main worktree and paths that are not worktrees of the repo, and git refuses a dirty one. The branch stays |
 | **Network through `gh`, read** | [`list_prs`](../gui/src-tauri/src/github.rs#L29), [`stale_worktrees`](../gui/src-tauri/src/github.rs#L131) (finds worktrees whose PR is merged or closed at exactly their head and that have no changes), [`pr_threads`](../gui/src-tauri/src/github.rs#L160) |
 | **Network through `gh`, posts to GitHub** | [`finish_pr`](../gui/src-tauri/src/github.rs#L70) (posts a review), [`reply_thread`](../gui/src-tauri/src/github.rs#L175) (replies to a thread at once) |
@@ -275,11 +275,13 @@ Every command, grouped by side effect:
 3. It re-diffs only on a tick where the signature has *not* changed since the previous tick (a
    debounce). A burst of agent writes therefore becomes one re-diff, at most about two ticks
    after it ends.
-4. [`refresh`](../internal/reviewer/reviewer.go#L232) captures each commented file's previous text
+4. [`refresh`](../internal/reviewer/reviewer.go#L251) captures each commented file's previous text
    from the old generation's cache, then `Regenerate`s, then carries the comments (next section),
    and saves `comments.jsonl` if anything moved.
 5. The core sends `files`, `file` (for the open path) and `fresh`. The page drops any line that is
    byte-identical to the last one of the same type and path.
+6. If git fails, the core sends one [`error`](PROTOCOL.md#error-wireerror) instead and re-diffs
+   every [second](../internal/reviewer/reviewer.go#L35) until it works, with or without a target.
 
 What is cached: file texts per generation, and syntax runs by content hash for one extra
 generation (`internal/review`). Diffs and status are never cached; each tick runs
@@ -298,7 +300,7 @@ the old head: then it only says so.
 
 1. **Writing.** `comment` stores the 1-based new-side line and its text as `Anchor`. For a removed
    line, the core stores the hunk's first line that has a new-side number instead, with
-   `removed: true` and the deleted line's own number and text, to show it on that row ([`comment`](../internal/reviewer/reviewer.go#L263)).
+   `removed: true` and the deleted line's own number and text, to show it on that row ([`comment`](../internal/reviewer/reviewer.go#L284)).
 2. **Surviving edits.** On every refresh after the first,
    [`Carry`](../internal/comments/store.go#L98) maps each non-stale comment from the file's previous
    text to its new text, using the patience line map, then the exact 5-line window, then the
@@ -318,7 +320,7 @@ should end on, and `internal/comments` tests run them.
 
 ### Mark and fresh rows
 
-1. In a worktree review, `m` sends `mark`. [`Review.Mark`](../internal/review/review.go#L136)
+1. In a worktree review, `m` sends `mark`. [`Review.Mark`](../internal/review/review.go#L130)
    snapshots each file's current text and the old lines already removed.
 2. After every regenerate, the core recomputes [`FreshRows`](../internal/checkpoint/mark.go#L48)
    for every file. `fresh` carries the per-file counts and the open file's row indexes.
@@ -330,7 +332,7 @@ should end on, and `internal/comments` tests run them.
 ### Submit → `.why/review-N.md`
 
 1. In a worktree review, `Ctrl-s` sends `submit`.
-2. [`submit`](../internal/reviewer/reviewer.go#L354) fails with `no comments to send` when nothing
+2. [`submit`](../internal/reviewer/reviewer.go#L375) fails with `no comments to send` when nothing
    is open. Otherwise it picks the first `N` with no existing `.why/review-N.md`.
 3. `Render` writes the open and stale comments, grouped by file and ordered by line. The file is
    written atomically (`.tmp`, then rename). The first write also creates `.why/.gitignore`

@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { toast } from "sonner";
 import type { Saved } from "@/app/store";
 
 export interface Worktree {
@@ -157,8 +158,15 @@ export async function call<K extends keyof Commands>(
   const mock = await import("./mock.js");
   return mock.mockInvoke(cmd, args) as Promise<Commands[K][1]>;
 }
+/** Whether the message reached the core; a failure is already on screen. */
 export const send = (message: Outgoing) =>
-  call("send", { line: JSON.stringify(message) });
+  call("send", { line: JSON.stringify(message) }).then(
+    () => true,
+    (e) => {
+      toast(String(e), { id: "send" });
+      return false;
+    },
+  );
 export type Wire = { key: string; line: string };
 export async function onWire(cb: (message: Wire) => void) {
   if (isTauri()) return listen<Wire>("wire", (event) => cb(event.payload));

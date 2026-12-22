@@ -139,6 +139,13 @@ type Written struct {
 	Why   string `json:"why"`
 }
 
+// Error is why there is no review to show. It stands in for files, once per
+// distinct failure; the next files means the failure is over.
+type Error struct {
+	Type    string `json:"type"`
+	Message string `json:"message"`
+}
+
 // Write encodes v as one line, without HTML escaping.
 func Write(w io.Writer, v any) error {
 	var b bytes.Buffer

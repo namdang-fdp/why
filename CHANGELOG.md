@@ -43,6 +43,12 @@ All notable changes to WHY are listed here. The format follows
   when the line is gone.
 - Opening a pull request review no longer marks the worktree's comments stale.
 - Comments on removed lines show on their line and can be deleted.
+- A git failure, such as a missing base or a worktree that is gone, is an error instead of an empty
+  review, and the review comes back by itself once git works.
+- A review backend that stops is reported with its exit status and last error output instead of
+  loading forever.
+- A message the review backend did not get is reported instead of dropped.
+- A review that cannot be shown says why in place of the diff, with a button (or `R`) to reopen it.
 
 ## [0.1.0] - 2026-12-16
 

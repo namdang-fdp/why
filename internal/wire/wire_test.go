@@ -37,6 +37,7 @@ func TestOutboundFixture(t *testing.T) {
 			Notes: []Note{{1, 2, "cap this?", "open", false}},
 		},
 		"noted": Noted{Type: "noted", OK: true, ID: 1},
+		"error": Error{Type: "error", Message: "not a git repository: /Users/me/code/lgtm"},
 	}
 	for typ, v := range cases {
 		var b bytes.Buffer

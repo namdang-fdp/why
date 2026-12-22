@@ -26,21 +26,18 @@ type harness struct {
 	done  chan int
 }
 
-func start(t *testing.T, dir string) *harness { return startAt(t, dir, "") }
+func start(t *testing.T, dir string) *harness { return startAt(t, dir, "", "") }
 
-// startAt serves dir as two trees, HEAD against target, when target is set.
-func startAt(t *testing.T, dir, target string) *harness {
+// startAt serves dir against base, HEAD when empty: the working tree, or the
+// tree target when it is set.
+func startAt(t *testing.T, dir, base, target string) *harness {
 	t.Helper()
 	inR, inW := io.Pipe()
 	outR, outW := io.Pipe()
 	s := &harness{t: t, in: inW, lines: make(chan map[string]any, 100), done: make(chan int, 1)}
 	go func() {
 		cfg := config.Config{SubmitReview: "review ready: {path} ({count} comment{s})"}
-		if target == "" {
-			s.done <- Run(dir, cfg, "9.9.9", inR, outW)
-		} else {
-			s.done <- RunScoped(dir, cfg, "9.9.9", "HEAD", target, inR, outW)
-		}
+		s.done <- RunScoped(dir, cfg, "9.9.9", base, target, inR, outW)
 		outW.Close()
 	}()
 	go func() {
@@ -82,6 +79,25 @@ func (s *harness) next(typ string) map[string]any {
 		case <-deadline:
 			s.t.Fatalf("no %s within 3s", typ)
 		}
+	}
+}
+
+// failure is the next message, which must be an error naming want, and the
+// only message while the failure lasts.
+func (s *harness) failure(want string) {
+	s.t.Helper()
+	select {
+	case m := <-s.lines:
+		if msg, _ := m["message"].(string); m["type"] != "error" || !strings.Contains(msg, want) {
+			s.t.Fatalf("not an error about %q: %v", want, m)
+		}
+	case <-time.After(3 * time.Second):
+		s.t.Fatal("no error within 3s")
+	}
+	select {
+	case m := <-s.lines:
+		s.t.Fatalf("after the error: %v", m)
+	case <-time.After(retry + 3*tick): // long enough for one failed retry
 	}
 }
 
@@ -237,7 +253,7 @@ func TestTwoTreesLeaveWorktreeCommentsAlone(t *testing.T) {
 	testrepo.Git(t, dir, "checkout", "-q", "-")
 	testrepo.Git(t, dir, "stash", "pop")
 
-	p := startAt(t, dir, "pr")
+	p := startAt(t, dir, "", "pr")
 	p.next("files")
 	p.send(`{"type":"open","path":"a.go"}`)
 	if notes := p.next("file")["notes"].([]any); len(notes) != 0 {
@@ -474,9 +490,45 @@ func TestExitsOnStdinClose(t *testing.T) {
 	}
 }
 
-func TestNotARepoIsEmptyReview(t *testing.T) {
+func TestNotARepoIsAnError(t *testing.T) {
+	t.Parallel()
 	s := start(t, t.TempDir())
-	if f := s.next("files"); len(f["files"].([]any)) != 0 {
-		t.Fatalf("%v", f)
+	<-s.lines // hello
+	s.failure("not a git repository")
+}
+
+func TestBadBaseIsOneErrorUntilItExists(t *testing.T) {
+	t.Parallel()
+	for _, target := range []string{"", "HEAD"} {
+		dir := repo(t)
+		s := startAt(t, dir, "later", target)
+		<-s.lines // hello
+		s.failure("later")
+		// A new ref leaves git status as it was.
+		testrepo.Git(t, dir, "branch", "later")
+		s.next("files")
+	}
+}
+
+func TestTreeMovedAwayAndBackKeepsComments(t *testing.T) {
+	t.Parallel()
+	dir := repo(t)
+	s := start(t, dir)
+	s.next("files")
+	s.send(`{"type":"open","path":"a.go"}`)
+	s.next("file")
+	s.send(`{"type":"comment","path":"a.go","new":3,"old":0,"text":"why 2?","pane":""}`)
+	s.next("noted")
+	s.next("fresh")
+	if err := os.Rename(dir, dir+"-away"); err != nil {
+		t.Fatal(err)
+	}
+	s.failure("not a git repository")
+	if err := os.Rename(dir+"-away", dir); err != nil {
+		t.Fatal(err)
+	}
+	s.next("files")
+	if n := s.next("file")["notes"].([]any); len(n) != 1 || n[0].(map[string]any)["state"] != "open" {
+		t.Fatalf("%v", n)
 	}
 }

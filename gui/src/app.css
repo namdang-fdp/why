@@ -213,7 +213,7 @@ html[data-icons="off"] .trow img, html[data-icons="off"] #fhead img, html[data-i
 
 .blank { min-height: 60vh; display: grid; place-content: center; justify-items: center; gap: 16px; text-align: center; color: var(--ink-muted); position: sticky; left: 0; }
 .blank h1 { margin: 0; font: 600 20px/28px var(--sans); letter-spacing: -0.01em; color: var(--ink); }
-.blank p { margin: 0; font-size: 13px; }
+.blank p { margin: 0; max-width: 72ch; font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
 
 /* status bar */
 #status { min-height: 28px; flex: none; display: flex; align-items: center; gap: 16px; padding: 0 8px 0 4px; background: var(--bg-100); border-top: 1px solid var(--border); font: 12px/20px var(--mono); }
