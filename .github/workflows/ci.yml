@@ -26,7 +26,7 @@ jobs:
       - name: git identity for test repositories
         run: git config --global user.email ci@example.invalid && git config --global user.name ci
       - run: go vet ./...
-      - uses: golangci/golangci-lint-action@v9
+      - uses: golangci/golangci-lint-action@v10
         with:
           version: v2.15.0
       - name: govulncheck
